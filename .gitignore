@@ -1,0 +1,5 @@
+look/
+*.html
+!assets/template.html
+.DS_Store
+node_modules/
