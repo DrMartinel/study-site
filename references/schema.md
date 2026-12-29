@@ -84,7 +84,7 @@ A cell is known by its value (the second 7 is another cell), so give the same va
 ```js
 { bars: { title, max, items: [{ label, value, text: '20 ms', tone }] } }
 { line: { title, x: 'axis', y: 'axis', yMax, fx, fy, series: [{ label, tone, points: [[x, y], …], at: .75 }], mark: [x, y] } }
-{ code: { lines: ['…'], hi: [2, 3] } }          // hi counts from 1; add nodes, links and flows to show code above a picture
+{ code: { lines: ['…'], hi: [2, 3] } }          // hi counts from 1; add nodes, links and flows, or a draw, to show code beside a picture
 { seq: { who: ['laptop', 'server'], msgs: [[0, 1, 'SYN'], [1, 0, 'SYN-ACK', 'ok']] } }   // from, to, text, flow kind, true if lost. Add with: { msgs: [ … ] }
 { time: { from, to, show: v => `${v}`, events: [{ at: 1945, to: 1947, text, tone, now: true }] } }   // up to 9; with: { time: { events } } adds some
 { draw: 'name', data: { …, alt } }               // your own picture; with: { data: { … } } changes it
