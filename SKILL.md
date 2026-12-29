@@ -46,6 +46,7 @@ Ask how the last part went, and change the plan before the lessons: drop what th
 ## What makes it work
 
 - **One picture per lesson.** Keep the same things in the same places and change one or two things a step. Whatever moved is the point of the step. Use `with` and `drop` rather than redrawing.
+- **Solid only when depth says something.** For each picture ask what the third direction shows. Things that pile up or lie in layers: isometric. Grids, lanes, comparisons, order in time: flat. When unsure, flat (`references/design.md`, *Solid or flat?*).
 - **Blocks you know on sight.** Give each main block an `icon` and keep it, with its colour, through the whole course.
 - **Numbers beside the picture.** Two to four figures that change as the story does. Check that they add up from step to step.
 - **Motion where order matters.** Changes between steps animate by themselves. Where people get the order of events wrong, add a `play`: code line, travelling dot and figure move together, a caption at a time (`teaching.md`, Motion).

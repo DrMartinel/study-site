@@ -28,11 +28,11 @@ const words = s => String(s || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(
 const see = (w, s) => { if (!s) return; const [id, n = 1] = s.split('/'); if (!L[id] || !L[id].steps[n - 1]) err(w, `see "${s}" points nowhere`) };
 
 // a course's own drawing is run once with a stand-in for what the page gives it
-const acts = new Set(), pics = new Set();
+const acts = new Set(), pics = new Set(), solids = new Set();
 function drawn(w, sc) {
   pics.add(sc.draw);
   const f = C.draws?.[sc.draw]; if (!f) return err(w, `no drawing called ${sc.draw} under draws`);
-  for (const W of [750, 330]) for (const q of [1, .1, .3, .5, .7, .9]) try { const s = f(sc.data || {}, { W, H: 330, phone: W < 560, get t() { acts.add(sc.draw); return q * 3 }, get p() { acts.add(sc.draw); return 1 }, from: sc.data || {}, to: sc.data || {}, fade: 1, act: () => { acts.add(sc.draw); return q }, c: x => x, iso, pen: () => pen({}), say: (x, y, s) => `<text x="${x}" y="${y}">${s}</text>`, arrow: (...a) => `<path d="M${a.slice(0, 4).join(' ')}"/>` }); if (typeof s !== 'string' || /NaN|undefined/.test(s.replace(/(fill|stroke)="undefined"|fill:undefined/g, ''))) err(w, `the drawing ${sc.draw} gives NaN, undefined or no text at width ${W}`) } catch (e) { err(w, `the drawing ${sc.draw} fails: ${e.message}`) }
+  for (const W of [750, 330]) for (const q of [1, .1, .3, .5, .7, .9]) try { const s = f(sc.data || {}, { W, H: 330, phone: W < 560, get t() { acts.add(sc.draw); return q * 3 }, get p() { acts.add(sc.draw); return 1 }, from: sc.data || {}, to: sc.data || {}, fade: 1, act: () => { acts.add(sc.draw); return q }, c: x => x, iso, pen: () => { solids.add(sc.draw); return pen({}) }, say: (x, y, s) => `<text x="${x}" y="${y}">${s}</text>`, arrow: (...a) => `<path d="M${a.slice(0, 4).join(' ')}"/>` }); if (typeof s !== 'string' || /NaN|undefined/.test(s.replace(/(fill|stroke)="undefined"|fill:undefined/g, ''))) err(w, `the drawing ${sc.draw} gives NaN, undefined or no text at width ${W}`) } catch (e) { err(w, `the drawing ${sc.draw} fails: ${e.message}`) }
   if (!sc.data?.alt) warn(w, `say what the drawing shows in data.alt, for readers who cannot see it`);
 }
 function sequenced(w, d) { const ids = (d.who || []).map(x => x.id || x); if (ids.length < 2 || !d.msgs) return err(w, 'seq needs who (two or more) and msgs'); if (ids.length > 5) warn(w, `${ids.length} lanes do not fit a phone; keep to 5`); d.msgs.forEach(m => [m[0], m[1]].forEach(v => { if (typeof v === 'number' ? !ids[v] : !ids.includes(v)) err(w, `message to ${v}, who is not in who`) })) }
@@ -147,7 +147,7 @@ if (bank.length > 3 && longest.length / bank.length > .5) warn('questions', `the
 const odd = (text.match(/<\/?([a-z][a-z0-9]*)\b[^>]*>/gi) || []).filter(t => !((C.draws || C.shapes) && /^<\/?(svg|g|path|circle|ellipse|rect|line|poly\w+|text|tspan|defs|clipPath|\w+Gradient|stop)\b/i.test(t)) && !/^<\/?(b|i|em|code|br|ul|ol|li|p|a|sub|sup|div|span|h3|table|tr|td|th)\b/i.test(t)); if (odd.length) warn('markup', `unexpected tags ${[...new Set(odd)].slice(0, 5).join(' ')}`);
 
 const DS = C.design || {}; if (!C.design || !DS.why) warn('design', 'no design with a why: decide what the stage, the panels and the look should be for this subject (references/design.md)');
-for (const [k, v] of Object.entries(DS)) if (DESIGN[k] ? !(k === 'type' && typeof v === 'object') && !DESIGN[k].includes(v) : !['why', 'css', 'mark', 'pace'].includes(k)) err('design', DESIGN[k] ? `${k} is one of ${DESIGN[k].join(', ')}` : `unknown choice ${k}`);
+for (const [k, v] of Object.entries(DS)) if (DESIGN[k] ? !(k === 'type' && typeof v === 'object') && !DESIGN[k].includes(v) : !['why', 'css', 'mark', 'pace', 'solid'].includes(k)) err('design', DESIGN[k] ? `${k} is one of ${DESIGN[k].join(', ')}` : `unknown choice ${k}`);
 if (DS.mark && !ICONS.includes(DS.mark)) err('design', `mark is one of ${ICONS.join(', ')}`); if (/overflow[^;]*scroll|#[0-9a-f]{3,8}\b/i.test(DS.css || '')) warn('design', 'css: take colours from the theme (var(--line) and so on) and show no scrollbars');
 { const T = readFileSync(join(A, 'engine.js'), 'utf8').split('\n').find(l => l.startsWith('const T =')), keys = [...T.replace(/'(?:[^'\\]|\\.)*'/g, "''").matchAll(/([a-z_A-Z0-9]+): ''/g)].map(m => m[1]), miss = keys.filter(k => !(k in { ...words0, ...C.ui })); if (C.lang && C.lang !== 'en' && miss.length) warn('ui', `${miss.length} of the page's own words are still English: ${miss.slice(0, 12).join(', ')}. Translate them under ui, or as assets/ui.${C.lang}.js`) }
 const theme = themeOf(C.theme); if (!theme || (C.theme?.base && !THEMES[C.theme.base])) err('theme', `pick one of ${Object.keys(THEMES).join(', ')}`); else flaws(theme).forEach(f => err('theme', f));
@@ -183,6 +183,7 @@ function curriculum() {
   }
 }
 if (DS.pace != null && !(DS.pace >= 400 && DS.pace <= 4000)) err('design', 'pace is how long a picture glides, 400 to 4000 ms');
+for (const d of solids) if (!DS.solid?.[d]) warn(`drawing ${d}`, 'is drawn in solids: say in design.solid what the depth shows, or draw it flat (references/design.md, Solid or flat?)');
 for (const d of pics) if (!acts.has(d)) warn(`drawing ${d}`, 'only glides from one state to the next; let k.act() show the thing happening (references/design.md)');
 errs.forEach(e => console.log('ERROR  ' + e)); warns.forEach(e => console.log('check  ' + e));
 if (planOnly) console.log(`${errs.length} errors, ${warns.length} to check`); else console.log(`${lessons.length} lessons, ${lessons.reduce((n, l) => n + l.steps.length, 0)} steps, ${bank.length} questions, ${(C.practice || []).length} exercises: ${errs.length} errors, ${warns.length} to check`);

@@ -21,12 +21,21 @@ Reusing the last course's look, or copying one of the sites below, is the easy m
 | A shape, a path, an angle, a wave, a body, a map | your own picture: `draws` |
 | Things that would be plain boxes but have a well-known look | your own block: `shapes` |
 
-**Prefer isometric blocks for things.** Whenever the idea is about things (parts, amounts, containers, layers, stacks, or something moving between places), draw them as solids on the tilted floor: block scenes do it by themselves, and your own `draws` can with `k.pen` and `k.iso`. A row, a page or a ticket becomes a block the reader can count, so the cost is seen before it is read. It is a fixed angle, so labels stay readable and it works on a phone.
+**Solid or flat? Decide for each picture.** Isometric blocks have to earn their place; when they add nothing, a flat drawing is clearer. Ask: *what does the third direction show that a flat drawing could not?* Finish the sentence "it is solid because the height shows …". No answer, or "it looks good", means flat.
 
-- Height or stacking must mean something: more work, more tickets, written later. If it means nothing, keep all blocks one height.
-- One accent colour, on what matters now. The rest stays neutral.
-- Exact numbers go in a tag beside the block: heights are hard to compare at this angle.
-- Go flat for code, tables, logs, timelines, "who did what first" and graphs whose lengths must be read, or when blocks would hide each other (about six large ones at once).
+| Solid, because depth carries a fact | Flat, because depth is in the way |
+|---|---|
+| Things pile up: a stack, a queue, tickets left, work not yet saved | Rows and columns that cross: a grid, a join, a matrix |
+| Layers lie on each other and one is lifted, opened or passed through | Lanes and paths: what goes through what, and what goes past |
+| Height is a second quantity over a floor that already means something | Lengths, positions or angles that must be compared or read off |
+| The subject itself is a solid thing: a machine, a crystal, a building | Order in time, "who did what first", code, tables, logs |
+| Few large things whose look tells them apart at once | Many small things, long labels, or a low stage: the tilt costs half the width and hides what is behind |
+
+- Unsure? Sketch both and hide the captions. Keep the one that answers the step's question sooner; if they tie, flat.
+- One course may mix them. The same thing keeps its colour and name in both, and a picture does not change from one to the other within a lesson.
+- Flat does not mean plain: `k.act()`, colour and counted tiles work just as well. A block scene of nodes goes flat with `view: 'front'`.
+- For a picture drawn with `k.pen`, write the reason in the design: `solid: { desk: 'rows pile up, and cross together' }`. The build asks for it. "They are things" is not a reason.
+- In a solid picture, height means one thing; if it means nothing, the picture should have been flat. One accent colour, on what matters now. Exact numbers go in a tag, because heights are hard to compare at this angle.
 
 Labelled boxes are right for systems and arguments. For most other subjects they are a sign that this question was skipped.
 
@@ -53,6 +62,8 @@ design: {
   board: 'dock',       // side (default), or dock: under the stage, for wide tables and logs
   code: 'panel',       // stage (default: beside the picture), or panel: in the right column
   mark: 'leaf',        // the sign beside the name; any icon
+  pace: 900,           // how long a picture of your own glides, in ms
+  solid: {},           // for each picture drawn in solids, what its depth shows
   css: '',             // last resort, for one thing nothing else covers. Colours as var(--line) and so on
 }
 ```
@@ -90,7 +101,7 @@ play: [{ say: 'Move it out, and it pulls harder.', with: { data: { arm: .9 } } }
 - **A line starts and ends on the things it joins.** Take its ends from the blocks as drawn (a corner of the tray, the side of the server), never from the edge of the area they were given: a block shrinks to fit, and the line is left hanging in the air. Look at the narrowest and the lowest stage for gaps.
 - `data.alt` says in words what is drawn.
 
-Solids in your own picture: `k.pen({ tone })` gives the same `box`, `poly`, `line` and `text` as below, in the course's block style, and `k.iso(u, v, z)` the point on the screen. Wrap them in `<g transform="translate(x y) scale(s)">`, paint the far ones first (small `v - u`), and set names beside them with `k.say`. A floor of `a` by `b` cells is `(a + b) * .894` cells wide and half as high, so a wide, low stage holds two or three small floors side by side, not one long one.
+Solids in your own picture, once they have earned it (see *Solid or flat?*): `k.pen({ tone })` gives the same `box`, `poly`, `line` and `text` as below, in the course's block style, and `k.iso(u, v, z)` the point on the screen. Wrap them in `<g transform="translate(x y) scale(s)">`, paint the far ones first (small `v - u`), and set names beside them with `k.say`. A floor of `a` by `b` cells is `(a + b) * .894` cells wide and half as high, so a wide, low stage holds two or three small floors side by side, not one long one.
 
 A course's own block, for use as `shape: 'beaker'`, stands on the same tilted floor as the others:
 
