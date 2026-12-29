@@ -21,6 +21,13 @@ Reusing the last course's look, or copying one of the sites below, is the easy m
 | A shape, a path, an angle, a wave, a body, a map | your own picture: `draws` |
 | Things that would be plain boxes but have a well-known look | your own block: `shapes` |
 
+**Prefer isometric blocks for things.** Whenever the idea is about things (parts, amounts, containers, layers, stacks, or something moving between places), draw them as solids on the tilted floor: block scenes do it by themselves, and your own `draws` can with `k.pen` and `k.iso`. A row, a page or a ticket becomes a block the reader can count, so the cost is seen before it is read. It is a fixed angle, so labels stay readable and it works on a phone.
+
+- Height or stacking must mean something: more work, more tickets, written later. If it means nothing, keep all blocks one height.
+- One accent colour, on what matters now. The rest stays neutral.
+- Exact numbers go in a tag beside the block: heights are hard to compare at this angle.
+- Go flat for code, tables, logs, timelines, "who did what first" and graphs whose lengths must be read, or when blocks would hide each other (about six large ones at once).
+
 Labelled boxes are right for systems and arguments. For most other subjects they are a sign that this question was skipped.
 
 **2. What must stay in view beside it?** Figures (`metrics`) for two to four numbers. A `board` for the state someone tracing it would write down: variables, a ledger, who holds what, a log. The code, if they read it along with the picture. Take one or two; three compete for the eye.
@@ -75,6 +82,8 @@ play: [{ say: 'Move it out, and it pulls harder.', with: { data: { arm: .9 } } }
 - `k.t` is the time in seconds, for something that truly never stops. It is 0 for readers who ask for less motion.
 - Work from `k.W` and `k.H`, never from fixed positions: a phone gives about 330 by 330, a laptop with a caption and a docked board can be as low as 170.
 - `data.alt` says in words what is drawn.
+
+Solids in your own picture: `k.pen({ tone })` gives the same `box`, `poly`, `line` and `text` as below, in the course's block style, and `k.iso(u, v, z)` the point on the screen. Wrap them in `<g transform="translate(x y) scale(s)">`, paint the far ones first (small `v - u`), and set names beside them with `k.say`. A floor of `a` by `b` cells is `(a + b) * .894` cells wide and half as high, so a wide, low stage holds two or three small floors side by side, not one long one.
 
 A course's own block, for use as `shape: 'beaker'`, stands on the same tilted floor as the others:
 
