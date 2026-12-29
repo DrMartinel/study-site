@@ -9,7 +9,7 @@ export default {
   theme: 'studio',                             // the default; or ember, harbor, grove, plum, folio; { base: 'studio', accent: ['#…light', '#…dark'] } adjusts one
   look: 'light',                               // how it opens the first time; dark if left out. The reader can switch
   design: { why, type, blocks, frame, … },     // required: see design.md
-  draws: { … }, shapes: { … },                 // pictures and blocks of your own: see design.md
+  draws: { … }, shapes: { … },                 // pictures and blocks of your own: see pictures.md
   curriculum: { learner, outcomes, sources, covers, left, ideas, capstone },   // required: see curriculum.md
   modules: [{ id, title, lessons: [Lesson] }],
   practice: [Exercise], sheet: [Section],      // optional
@@ -22,6 +22,7 @@ export default {
 { id: 'caching', title, summary, minutes: 9,
   teaches: ['cache'], uses: ['bottleneck'],    // idea ids; planned: true in place of steps for later lessons
   plan: { shape, case, breaks },               // the sketch made before the steps; see curriculum.md
+  pictures: [{ role, say, shows }],            // the same for its pictures, until the steps carry pic
   goals: [{ text, step: 3 }],
   metrics: { t: 'Page time', d: 'Database' },  // figures above the picture: key → label
   legend: { main: 'request', ok: 'reply' },    // what each flow colour means here
@@ -36,6 +37,7 @@ export default {
 | `chapter` | `setup problem technique solution tradeoff insight example yourturn recap`; `yourturn` needs a `predict` or `explore` |
 | `title`, `body` | `body` is a string or a list of paragraphs |
 | `metrics` | `{ t: '40 ms', d: ['97%', 'bad'] }`, tone `good`, `warn` or `bad` |
+| `pic` | `{ role, say }`: what its picture is for, `place mechanism compare amount evidence none`, and the sentence it must give: see pictures.md. `none` dims the picture |
 | `scene` | below; leave out to keep the last one |
 | `play` | the step told in moments, below; not together with `explore` |
 | `also` | `'sequence'`: a button shows the play's `send`s as a sequence too |
@@ -89,6 +91,7 @@ A cell is known by its value (the second 7 is another cell), so give the same va
 { seq: { who: ['laptop', 'server'], msgs: [[0, 1, 'SYN'], [1, 0, 'SYN-ACK', 'ok']] } }   // from, to, text, flow kind, true if lost. Add with: { msgs: [ … ] }
 { time: { from, to, show: v => `${v}`, events: [{ at: 1945, to: 1947, text, tone, now: true }] } }   // up to 9; with: { time: { events } } adds some
 { draw: 'name', data: { …, alt } }               // your own picture; with: { data: { … } } changes it
+{ exhibit: { text: '…\nerrors: ==17==', from: 'What it is, whose, when', as: 'words', alt } }   // evidence, with ==the part that matters== marked. Real output; as: 'words' for a quotation
 { html: '…' }                                    // last resort, unchecked
 ```
 

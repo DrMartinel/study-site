@@ -27,7 +27,7 @@ const errs = [], warns = [], err = (w, m) => errs.push(`${w}: ${m}`), warn = (w,
 const CH = ['example', 'yourturn', 'setup', 'problem', 'technique', 'solution', 'tradeoff', 'insight', 'recap'], KINDS = ['box', 'person', 'store', 'queue', 'note', 'slab', 'cell'], TONES = ['good', 'bad', 'warn', 'accent'], FLOW = ['main', 'ok', 'bad', 'warn', 'alt'];
 const every = C.modules.flatMap(m => m.lessons), lessons = every.filter(l => l.steps), arr = x => [].concat(x || []), L = Object.fromEntries(lessons.map(l => [l.id, l]));
 const NEED = { know: 2, explain: 5, deep: 10 }; // minutes a question takes, by how far the learner must get with it
-const READ = { full: 'read in full', part: 'read in part', no: 'not read' }, SHAPES = ['chain', 'fade', 'contrast', 'explore', 'walk'];
+const READ = { full: 'read in full', part: 'read in part', no: 'not read' }, SHAPES = ['chain', 'fade', 'contrast', 'explore', 'walk'], ROLES = { place: 'Place', mechanism: 'How', compare: 'Compare', amount: 'Amount', evidence: 'Evidence', none: 'No picture' };
 const words = s => String(s || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
 const see = (w, s) => { if (!s) return; const [id, n = 1] = s.split('/'); if (!L[id] || !L[id].steps[n - 1]) err(w, `see "${s}" points nowhere`) };
 
@@ -36,8 +36,41 @@ const acts = new Set(), pics = new Set(), solids = new Set();
 function drawn(w, sc) {
   pics.add(sc.draw);
   const f = C.draws?.[sc.draw]; if (!f) return err(w, `no drawing called ${sc.draw} under draws`);
-  for (const W of [750, 330]) for (const q of [1, .1, .3, .5, .7, .9]) try { const s = f(sc.data || {}, drawTools({ W, H: 330, phone: W < 560, get t() { acts.add(sc.draw); return q * 3 }, get p() { acts.add(sc.draw); return 1 }, from: sc.data || {}, to: sc.data || {}, fade: 1, act: () => { acts.add(sc.draw); return q }, c: x => x, iso, pen: () => { solids.add(sc.draw); return pen({}) }, say: (x, y, s) => `<text x="${x}" y="${y}">${s}</text>`, arrow: (...a) => `<path d="M${a.slice(0, 4).join(' ')}"/>` })); if (typeof s !== 'string' || /NaN|undefined/.test(s.replace(/(fill|stroke)="undefined"|fill:undefined/g, ''))) err(w, `the drawing ${sc.draw} gives NaN, undefined or no text at width ${W}`) } catch (e) { err(w, `the drawing ${sc.draw} fails: ${e.message}`) }
+  for (const W of [750, 330]) for (const q of [1, .1, .3, .5, .7, .9]) try { const s = f(sc.data || {}, drawTools({ W, H: 330, phone: W < 560, get t() { acts.add(sc.draw); return q * 3 }, get p() { acts.add(sc.draw); return 1 }, from: sc.data || {}, to: sc.data || {}, fade: 1, act: () => { acts.add(sc.draw); return q }, c: x => x, iso, deep: () => solids.add(sc.draw), pen: () => { solids.add(sc.draw); return pen({}) }, say: (x, y, s) => `<text x="${x}" y="${y}">${s}</text>`, arrow: (...a) => `<path d="M${a.slice(0, 4).join(' ')}"/>` })); if (typeof s !== 'string' || /NaN|undefined/.test(s.replace(/(fill|stroke)="undefined"|fill:undefined/g, ''))) err(w, `the drawing ${sc.draw} gives NaN, undefined or no text at width ${W}`) } catch (e) { err(w, `the drawing ${sc.draw} fails: ${e.message}`) }
   if (!sc.data?.alt) warn(w, `say what the drawing shows in data.alt, for readers who cannot see it`);
+}
+// every word written in a scene, at both widths where the course draws it itself
+const bare = s => String(s ?? '').replace(/<[^>]+>/g, ' ');
+function lettering(sc) {
+  if (!sc) return ''; if (sc.draw) { const f = C.draws?.[sc.draw]; if (!f) return ''; return [750, 330].map(W => { try { return bare(f(sc.data || {}, drawTools({ W, H: 330, phone: W < 560, t: 0, p: 1, from: sc.data || {}, to: sc.data || {}, fade: 1, act: () => 1, c: x => x, iso, pen: () => pen({}), say: (x, y, s) => `<text>${s}</text>`, arrow: () => '' }))) } catch { return '' } }) }
+  const all = [], go = v => { if (typeof v === 'string' || typeof v === 'number') all.push(bare(v)); else if (Array.isArray(v)) v.forEach(go); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => ['alt', 'icon', 'hue', 'tone', 'kind', 'shape', 'path'].includes(k) || go(x)) }; go(sc); all.push(...Object.keys(sc.nodes || {}).map(k => sc.nodes[k].label || '')); return [all.join(' ')];
+}
+// what each picture is for: one role and one sentence, in the plan first (pictures) and then on the step (pic)
+function picturing() {
+  const cast = Object.keys(C.design?.cast || {}), seen = new Set(), bareSteps = [], noList = [];
+  for (const [k, v] of Object.entries(C.design?.cast || {})) if (!v || words(v) < 3) err('design', `cast ${k}: say what it looks like, in a few words`);
+  for (const l of every) {
+    const list = l.steps ? l.steps.map(s => s.pic) : l.pictures, R = l.steps && !errs.length ? scenes(l.steps) : [];
+    if (!list) { noList.push(l.id); continue } if (l.steps && !list.some(Boolean)) { bareSteps.push(l.id); continue }
+    let placed = false; list.forEach((p, i) => {
+      const at = `${l.id}/${i + 1}`, s = l.steps?.[i]; if (!p) return warn(at, 'has no pic: { role, say }');
+      if (!ROLES[p.role]) return err(at, `a picture's role is one of ${Object.keys(ROLES).join(', ')}`);
+      if (p.role === 'none') { if (s?.play) warn(at, 'has role none, but plays something'); return }
+      if (!p.say) return err(at, 'pic needs say: the sentence the learner can say after looking'); if (words(p.say) > 22 * SYL) warn(at, `the picture has to say ${words(p.say)} words; cut it to one point, or make two pictures`);
+      if (/^(this|the) (picture|diagram|drawing|scene)|^(shows?|a (picture|diagram|drawing) of)\b/i.test(p.say)) warn(at, 'say is what the learner can say afterwards, not a description of the picture');
+      const own = s && R[i]?.draw; if (p.role === 'place') { placed = true; if (own) seen.add(own) }
+      if (['mechanism', 'compare'].includes(p.role) && !placed && !(own && seen.has(own))) warn(at, `shows ${p.role === 'compare' ? 'a difference' : 'something moving'} before the learner has met the parts standing still: put a place picture first`);
+      if (!s || !R[i] || planOnly) return; const sc = R[i];
+      if (p.role === 'mechanism' && !s.play && !sc.flows?.length && !(own && (acts.has(own) || R[i - 1]?.draw === own)) && !Object.keys(sc.nodes || {}).some(id => R[i - 1]?.nodes?.[id]) && !s.explore) warn(at, 'should show how it happens, but nothing moves: give it a play, or let the drawing act');
+      if (p.role === 'amount' && (sc.nodes && Object.keys(sc.nodes).length && !sc.bars && !sc.line || own && solids.has(own))) warn(at, 'shows an amount in blocks: lengths side by side are easier to compare (bars, line, or a flat drawing)');
+      if (p.role === 'evidence' && !sc.exhibit && !sc.code && !sc.html) warn(at, 'should show evidence: use an exhibit with the real output or the source\'s own words');
+      const looks = [sc, ...beats(s, sc).map(b => b.scene)].map(lettering), n = Math.max(...looks.map(x => x.length)), full = Array.from({ length: n }, (_, w) => looks.map(x => x[w] ?? x[0] ?? '').join(' ').toLowerCase());
+      for (const c of cast) if (new RegExp(`(^|[^\\p{L}])${c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(p.say.toLowerCase())) { const miss = full.map((t, w) => t.includes(c.toLowerCase()) ? '' : n > 1 ? ['wide', 'phone'][w] : 'any width').filter(Boolean); if (miss.length) warn(at, `the sentence speaks of "${c}", but no name in the picture does (${miss.join(', ')})`) }
+    });
+    const roles = list.filter(Boolean).map(p => p.role); if (roles.length > 5 && new Set(roles.filter(x => x !== 'none')).size < 2) warn(l.id, `every picture has the role ${roles[0]}`);
+  }
+  if (planOnly && every.length > 3 && noList.length) warn('plan', `no pictures: [{ role, say }] planned yet: ${noList.join(', ')}`); if (bareSteps.length) warn('pictures', `steps that do not say what their picture is for (pic: { role, say }): ${bareSteps.length > 6 ? bareSteps.length + ' lessons' : bareSteps.join(', ')}`);
+  if (planOnly && every.length > 3 && !cast.length) warn('design', 'no cast: settle once what each thing looks like (references/pictures.md)');
 }
 function sequenced(w, d) { const ids = (d.who || []).map(x => x.id || x); if (ids.length < 2 || !d.msgs) return err(w, 'seq needs who (two or more) and msgs'); if (ids.length > 5) warn(w, `${ids.length} lanes do not fit a phone; keep to 5`); d.msgs.forEach(m => [m[0], m[1]].forEach(v => { if (typeof v === 'number' ? !ids[v] : !ids.includes(v)) err(w, `message to ${v}, who is not in who`) })) }
 function timed(w, d) { if (!(d.events?.length >= 2) || d.events.some(e => !Number.isFinite(e.at) || !e.text)) return err(w, 'time needs two or more events, each with at (a number) and text'); if (d.events.length > 9) warn(w, `${d.events.length} events on one line; 9 is the most that reads`) }
@@ -48,7 +81,7 @@ function scene(w, sc, o = {}) {
   const N = sc.nodes || {}, ids = Object.keys(N);
   if (sc.line) for (const s of sc.line.series) if (s.points.length < 2 || s.points.flat().some(v => !Number.isFinite(v))) err(w, 'a line needs two or more finite points');
   if (sc.bars?.items.some(i => !Number.isFinite(i.value) || i.value < 0)) err(w, 'bar values must be numbers, 0 or more');
-  if (!ids.length) { if (sc.draw) drawn(w, sc); else if (sc.seq) sequenced(w, sc.seq); else if (sc.time) timed(w, sc.time); else if (!sc.code && !sc.line && !sc.bars && !sc.html) err(w, 'the scene is empty'); return }
+  if (!ids.length) { if (sc.draw) drawn(w, sc); else if (sc.seq) sequenced(w, sc.seq); else if (sc.time) timed(w, sc.time); else if (sc.exhibit) { if (!sc.exhibit.text || !sc.exhibit.from) err(w, 'an exhibit needs text and from: what it is, whose, and when'); else if (!/==.+?==/.test(sc.exhibit.text)) warn(w, 'mark the part of the exhibit that matters: ==like this=='); if (!sc.exhibit.alt) warn(w, 'say what the exhibit shows in alt') } else if (!sc.code && !sc.line && !sc.bars && !sc.html) err(w, 'the scene is empty'); return }
   if (sc.draw || sc.seq || sc.time) err(w, 'a scene has nodes, or draw, seq or time: not both'); if (sc.view && !['tilted', 'front'].includes(sc.view)) err(w, 'view is tilted or front');
   for (const [id, n] of Object.entries(N)) {
     if (!n.label) err(w, `node ${id} has no label`); if (n.shape && !shapes[n.shape]) err(w, `node ${id}: no shape called ${n.shape}; there is ${Object.keys(shapes).join(', ')}, or add your own under shapes`);
@@ -151,7 +184,7 @@ if (bank.length > 3 && longest.length / bank.length > .5) warn('questions', `the
 const odd = (text.match(/<\/?([a-z][a-z0-9]*)\b[^>]*>/gi) || []).filter(t => !((C.draws || C.shapes) && /^<\/?(svg|g|path|circle|ellipse|rect|line|poly\w+|text|tspan|defs|clipPath|\w+Gradient|stop)\b/i.test(t)) && !/^<\/?(b|i|em|code|br|ul|ol|li|p|a|sub|sup|div|span|h3|table|tr|td|th)\b/i.test(t)); if (odd.length) warn('markup', `unexpected tags ${[...new Set(odd)].slice(0, 5).join(' ')}`);
 
 const DS = C.design || {}; if (!C.design || !DS.why) warn('design', 'no design with a why: decide what the stage, the panels and the look should be for this subject (references/design.md)');
-for (const [k, v] of Object.entries(DS)) if (DESIGN[k] ? !(k === 'type' && typeof v === 'object') && !DESIGN[k].includes(v) : !['why', 'css', 'mark', 'pace', 'solid'].includes(k)) err('design', DESIGN[k] ? `${k} is one of ${DESIGN[k].join(', ')}` : `unknown choice ${k}`);
+for (const [k, v] of Object.entries(DS)) if (DESIGN[k] ? !(k === 'type' && typeof v === 'object') && !DESIGN[k].includes(v) : !['why', 'css', 'mark', 'pace', 'solid', 'cast'].includes(k)) err('design', DESIGN[k] ? `${k} is one of ${DESIGN[k].join(', ')}` : `unknown choice ${k}`);
 if (DS.mark && !ICONS.includes(DS.mark)) err('design', `mark is one of ${ICONS.join(', ')}`); if (/overflow[^;]*scroll|#[0-9a-f]{3,8}\b/i.test(DS.css || '')) warn('design', 'css: take colours from the theme (var(--line) and so on) and show no scrollbars');
 { const T = readFileSync(join(A, 'engine.js'), 'utf8').split('\n').find(l => l.startsWith('const T =')), keys = [...T.replace(/'(?:[^'\\]|\\.)*'/g, "''").matchAll(/([a-z_A-Z0-9]+): ''/g)].map(m => m[1]), miss = keys.filter(k => !(k in { ...words0, ...C.ui })); if (C.lang && C.lang !== 'en' && miss.length) warn('ui', `${miss.length} of the page's own words are still English: ${miss.slice(0, 12).join(', ')}. Translate them under ui, or as assets/ui.${C.lang}.js`) }
 const theme = themeOf(C.theme); if (!theme || (C.theme?.base && !THEMES[C.theme.base])) err('theme', `pick one of ${Object.keys(THEMES).join(', ')}`); else flaws(theme).forEach(f => err('theme', f));
@@ -180,7 +213,7 @@ function curriculum() {
   }
   const cap = P.find(p => p.id === K.capstone); if (cap && arr(cap.idea).length < 3) warn(w, 'the capstone should need three ideas or more'); if (!cap && !K.capstone?.planned && !planOnly) warn(w, 'no capstone exercise');
   for (const l of lessons) { const t = words(l.steps.map(s => [].concat(s.body || [], s.takeaways || [], s.callout?.text || '', s.predict ? [s.predict.q, ...s.predict.options, s.predict.why] : []).join(' ')).join(' ')), m = t / (160 * SYL) + l.steps.reduce((a, s) => a + .35 + (s.predict ? .5 : 0) + (s.explore ? 1 : 0) + (s.takeaways ? 1.5 : 0), 0); if (l.minutes < m * .6 || l.minutes > m * 1.7) warn(l.id, `says ${l.minutes} minutes, looks like ${Math.round(m)}`) }
-  const { S, V } = groundwork(K, I, ids, P);
+  picturing(); const { S, V } = groundwork(K, I, ids, P);
   if (planOnly) {
     if (out && !errs.length) { writeFileSync(out, planPage(K, I, S, V)); console.log(`wrote ${abs(out)}\n`) }
     console.log(`For: ${K.learner}\n\nAt the end they can:`); O.forEach(o => console.log(`  - ${o.text}   [${arr(o.evidence).join(', ') || 'no evidence yet'}]`));
@@ -219,7 +252,8 @@ function planPage(K, I, S, V) {
   const t = x => plain(x ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' '), title = id => every.find(l => l.id === id)?.title || (C.practice || []).find(p => p.id === id)?.title || id, out = [`# Plan: ${t(C.title)}`, `**For:** ${t(K.learner)}`];
   const part = (h, rows) => rows.length && out.push(`## ${h}`, rows.join('\n'));
   part('At the end you can', (K.outcomes || []).map(o => `- ${t(o.text)}`).concat(K.capstone ? `\nThe last test: ${t(K.capstone.planned || title(K.capstone))}` : []));
-  C.modules.forEach((m, i) => part(`${i + 1}. ${t(m.title)}`, m.lessons.map(l => `- **${t(l.title)}** (${l.minutes} min). ${t(l.summary)}` + [['Case', l.plan?.case], ['Goes wrong', l.plan?.breaks], ['You will know', arr(l.teaches).filter(i => I[i]).map(i => I[i].name).join('; ')]].filter(x => x[1]).map(([k, v]) => `\n  - ${k}: ${t(v)}`).join(''))));
+  C.modules.forEach((m, i) => part(`${i + 1}. ${t(m.title)}`, m.lessons.map(l => `- **${t(l.title)}** (${l.minutes} min). ${t(l.summary)}` + [['Case', l.plan?.case], ['Goes wrong', l.plan?.breaks], ['You will know', arr(l.teaches).filter(i => I[i]).map(i => I[i].name).join('; ')]].filter(x => x[1]).map(([k, v]) => `\n  - ${k}: ${t(v)}`).join('') + ((p => p.length ? '\n  - Pictures:' + p.map(x => `\n    1. *${ROLES[x.role] || x.role}*${x.say ? `: ${t(x.say)}` : ''}${x.shows ? ` (${t(x.shows)})` : ''}`).join('') : '')((l.steps ? l.steps.map(s => s.pic) : l.pictures || []).filter(Boolean))))));
+  part('What things look like', Object.entries(C.design?.cast || {}).map(([k, v]) => `- **${t(k)}**: ${t(v)}`));
   part('What it answers', V.length ? ['| Question | Depth | Where |', '|---|---|---|', ...V.map(v => `| ${t(v.ask)} | ${v.depth} | ${arr(v.at).map(x => t(title(x.split('/')[0]))).filter((x, i, a) => a.indexOf(x) === i).join(', ')} |`)] : []);
   part('Left out', (K.left || []).map(x => `- ${t(x.what)}: ${t(x.why)}`));
   part('Sources', Object.values(S).map(x => `- ${x.url ? `[${t(x.name)}](${x.url})` : t(x.name)}: ${READ[x.read]}${x.note ? `, ${t(x.note)}` : ''}`));
@@ -227,8 +261,9 @@ function planPage(K, I, S, V) {
   out.push(`${every.length} lessons, ${every.reduce((n, l) => n + l.minutes, 0)} minutes.`); return out.join('\n\n') + '\n';
 }
 if (DS.pace != null && !(DS.pace >= 400 && DS.pace <= 4000)) err('design', 'pace is how long a picture glides, 400 to 4000 ms');
-for (const d of solids) if (!DS.solid?.[d]) warn(`drawing ${d}`, 'is drawn in solids: say in design.solid what the depth shows, or draw it flat (references/design.md, Solid or flat?)');
-for (const d of pics) if (!acts.has(d)) warn(`drawing ${d}`, 'only glides from one state to the next; let k.act() show the thing happening (references/design.md)');
+const roleOf = {}; for (const l of lessons) if (!errs.length) scenes(l.steps).forEach((sc, i) => { if (sc?.draw && l.steps[i].pic) (roleOf[sc.draw] ??= new Set()).add(l.steps[i].pic.role) });
+for (const d of solids) if (!DS.solid?.[d] && !roleOf[d]) warn(`drawing ${d}`, 'is drawn in solids: give its steps a pic, or say in design.solid what the depth shows (references/pictures.md, Solid or flat?)');
+for (const d of pics) if (!acts.has(d) && !roleOf[d])  warn(`drawing ${d}`, 'only glides from one state to the next; let k.act() show the thing happening (references/pictures.md)');
 errs.forEach(e => console.log('ERROR  ' + e)); warns.forEach(e => console.log('check  ' + e));
 if (planOnly) console.log(`${errs.length} errors, ${warns.length} to check`); else console.log(`${lessons.length} lessons, ${lessons.reduce((n, l) => n + l.steps.length, 0)} steps, ${bank.length} questions, ${(C.practice || []).length} exercises: ${errs.length} errors, ${warns.length} to check`);
 if (errs.length) process.exit(1);

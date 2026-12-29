@@ -41,10 +41,10 @@ The build refuses a course that squeezes too many questions into one lesson, res
 | | |
 |---|---|
 | `SKILL.md` | the steps Claude follows |
-| `references/` | how to plan a curriculum, choose a design, write a lesson; the format of `course.js` |
+| `references/` | how to plan a curriculum, choose a design, make pictures that explain, write a lesson; the format of `course.js` |
 | `assets/` | the page: layout, drawing, colours, blocks, Vietnamese page words |
 | `scripts/` | build and look |
-| `examples/` | seven courses, each with a different design or purpose |
+| `examples/` | eight courses, each with a different design or purpose |
 
 The pages use plain SVG and no libraries. Fonts load from Google Fonts, with system fonts as a fallback. Progress stays in the reader's browser.
 

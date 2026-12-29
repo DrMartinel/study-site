@@ -1,6 +1,6 @@
 # The page itself
 
-How the page is built and the rules it keeps in every design. To *choose* a design, read `design.md`.
+How the page is built and the rules it keeps in every design. To *choose* a design, read `design.md`; to draw, `pictures.md`.
 
 ## The frame
 

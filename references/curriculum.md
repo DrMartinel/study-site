@@ -76,6 +76,16 @@ Three short lines per lesson, in `plan`, before any step is written. If you cann
 
 A `yourturn` step hands over the work: put a `predict` or an `explore` on it.
 
+Then its pictures, in order, in `pictures`: for each a `role` and `say`, the sentence the learner can say after looking (`pictures.md`). Settle beside it, once for the course, what each thing looks like: `design.cast`. A lesson you cannot write these for is a lesson you cannot picture yet, and it will come out as boxes that move.
+
+```js
+pictures: [
+  { role: 'place', say: 'With no key, each driver pin crosses the line and holds the plug.' },
+  { role: 'mechanism', say: 'The key lifts every pair of pins until they meet on the line.', shows: 'the key slides in, the pins ride over it' },   // shows is optional
+  { role: 'none' },
+]
+```
+
 ## 6. Attack the plan
 
 `node build.mjs course.js --plan` prints the plan and checks it. It finds: questions without a lesson, crammed lessons, ideas that rest on something nobody read, an idea taught before what it needs, circles, ideas nobody teaches or asks about, ideas never met again, outcomes with no evidence.
@@ -88,10 +98,11 @@ It cannot tell whether the plan is any good, so read it as its harshest user wou
 - Could someone pass the capstone without having learned anything here? Could they learn everything here and still fail it?
 - Read the lesson titles in order. Do they tell a story to someone who knows nothing?
 - For each lesson: what would be lost if it were gone?
+- Read only the picture sentences of a lesson, in order. Do they carry its argument alone? Do the parts stand still before anything moves?
 
 ## 7. Agree on it
 
-`node build.mjs course.js --plan plan.md` also writes the plan as a page. Give them that, and in the chat no more than a screen: what they will be able to do, modules and lessons in order, how deep, what is left out, what you could not read, and the one or two choices they are most likely to want otherwise. Then wait. Changing this costs them a sentence now and an evening later.
+`node build.mjs course.js --plan plan.md` also writes the plan as a page. Give them that, and in the chat no more than a screen: what they will be able to do, modules and lessons in order, how deep, what the main things will look like, what is left out, what you could not read, and the one or two choices they are most likely to want otherwise. Then wait. Changing this costs them a sentence now and an evening later.
 
 Skip the wait only for three lessons or fewer, or when they told you to just build it. Then say what you assumed.
 
@@ -113,7 +124,7 @@ Skip the wait only for three lessons or fewer, or when they told you to just bui
 | A month or more | 4 to 6 modules, 12 to 25 lessons | the first module |
 | Material that fixes the contents | as many lessons as `covers` needs: 15 questions, three of them deep, took 18 lessons and 3 hours | all of it, hardest lesson first |
 
-Beyond what you write now, put in lessons with `planned: true`: no steps, but title, summary, minutes, `teaches`, `uses`, `plan`. The page shows them on the map, so the learner sees the road, and the checks hold for the whole plan. Write them after hearing how the first module went.
+Beyond what you write now, put in lessons with `planned: true`: no steps, but title, summary, minutes, `teaches`, `uses`, `plan`, `pictures`. The page shows them on the map, so the learner sees the road, and the checks hold for the whole plan. Write them after hearing how the first module went.
 
 For more than six lessons, write the hardest one first, build it and look at it. If it came out thinner or longer than planned, change the plan, not only that lesson.
 
@@ -140,6 +151,6 @@ curriculum: {
 }
 ```
 
-On each lesson: `teaches: ['cache']`, `uses: ['bottleneck']`, `plan: { shape: 'chain', case: '…', breaks: '…' }`. On every `predict`, quiz question, drill question and exercise: `idea: 'cache'`, or a list. The page uses ideas to show progress, and to say what a lesson builds on.
+On each lesson: `teaches: ['cache']`, `uses: ['bottleneck']`, `plan: { shape: 'chain', case: '…', breaks: '…' }`, `pictures: [{ role, say }]`; once written, `pic: { role, say }` on each step instead. On every `predict`, quiz question, drill question and exercise: `idea: 'cache'`, or a list. The page uses ideas to show progress, and to say what a lesson builds on.
 
-`sources`, `covers` and `plan` may be left out for three lessons or fewer. All of `course.js` is readable inside the finished page, so keep private names and remarks out of the plan.
+`sources`, `covers`, `plan` and `pictures` may be left out for three lessons or fewer; `pic` on the steps may not. All of `course.js` is readable inside the finished page, so keep private names and remarks out of the plan.

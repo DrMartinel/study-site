@@ -30,13 +30,14 @@ Drawn from a close look at designed-to-scale.vercel.app (40 lessons, 445 steps, 
 2. Pick one concrete case and keep it all lesson: one shop, one patient, one sentence.
 3. Pick a shape: chain, fade, contrast, explore or walk (`curriculum.md`). Write it as one line. Test: could step 5 come before step 3 without anyone noticing? Then it is a list.
 4. For a chain: problem, naive fix, why it fails, better fix, its price, one or two hard cases, recap.
-5. Put `predict` where the idea's `wrong` belief would mislead them, `explore` on the relation that is easiest to feel by dragging.
+5. Give each step's picture its role and its sentence (`pictures.md`). Text and picture make the same point; if they make two, split the step.
+6. Put `predict` where the idea's `wrong` belief would mislead them, `explore` on the relation that is easiest to feel by dragging.
 
 ## Writing a step
 
 - Two short paragraphs, 30 to 70 words. The title states the point ("Copies do nothing for writes"), not the topic ("Replication").
 - Everyday words first, then the term in bold once they need it.
-- Say what to look at in the picture.
+- Say what to look at in the picture, in the words that are written in it.
 - Numbers small enough to check in the head.
 - `callout`: `idea` for the general rule, `warn` for the trap, `tip` for useful extras, `next` for the link to what follows. Not on every step.
 
@@ -44,7 +45,7 @@ Drawn from a close look at designed-to-scale.vercel.app (40 lessons, 445 steps, 
 
 Motion is for what a still picture cannot say: order, direction, waiting, who took turns, what got lost. The page already does the common part: old boxes leave, the rest glide, new ones drop in, links draw themselves, changed boxes get a ring, figures count to their new value, and only then does traffic start. You get that by keeping node ids the same from step to step and changing little.
 
-A picture you drew yourself gets only the glide for free. Give it an act of its own with `k.act()` (see `design.md`), or it does nothing but come and go.
+What should move, and how, follows from the verb in the picture's sentence: `pictures.md`, *Motion has a grammar*. A picture you drew yourself gets only the glide for free; give it an act of its own with `k.act()`, or a play.
 
 Choose the lightest thing that shows the idea:
 
@@ -60,7 +61,6 @@ Choose the lightest thing that shows the idea:
 - One change a moment. Move the code line, the dot and the figure together, since seeing them at the same time is the point.
 - 3 to 7 moments, under about 30 seconds in all. The body text must still make sense to someone who never pressed Play.
 - Label the dot when what it carries matters ("customer 3?"), not when every dot is alike.
-- Never move something only to liven up the page.
 
 ## Questions
 

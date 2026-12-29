@@ -92,6 +92,8 @@ function boardOn(el, b) {
   if (!el) return; el.hidden = !b; if (!b) return; const on = new Set(b.fresh || []), v = x => { const [s, t] = Array.isArray(x) ? x : [x]; return `<b class="${t || ''}">${s}</b>` };
   el.innerHTML = `<h3>${b.title || ''}</h3>` + (b.cols ? `<table><tr>${b.cols.map(c => `<th>${c}</th>`).join('')}</tr>${b.rows.map(r => `<tr class="${on.has(r[0]) ? 'on' : ''}">${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>${b.rows.length ? '' : `<p class="none">${b.empty || '–'}</p>`}` : `<dl>${b.rows.map(([k, x, note]) => `<div class="${on.has(k) ? 'on' : ''}"><dt>${k}${note ? `<small>${note}</small>` : ''}</dt><dd>${(x && x.chips ? x.chips : [x]).map(v).join('')}</dd></div>`).join('')}</dl>`); if (b.cols) el.scrollTop = el.scrollHeight;
 }
+/* evidence: real output, or words from a source, with ==the part that matters== marked */
+const exhibit = x => `<figure class="ex-hibit ${x.as === 'words' ? 'words' : ''}" role="group" aria-label="${plain(x.alt || '')}"><${x.as === 'words' ? 'blockquote' : 'pre tabindex="0"'}>${esc(x.text).replace(/==(.+?)==/g, '<mark>$1</mark>')}</${x.as === 'words' ? 'blockquote' : 'pre'}>${x.from ? `<figcaption>${x.from}</figcaption>` : ''}</figure>`;
 function stage(el, o = {}) {
   stop();
   el.innerHTML = `<div class="top"><div class="nums"></div><div class="ctl"><button class="vw" aria-pressed="false" style="display:none">${icon('list')}${T.sequence}</button><button class="bk" aria-label="${T.before}">←</button><button class="re">${icon('replay')}${T.replay}</button><button class="pa"></button><button class="fw" aria-label="${T.after}">→</button></div></div><div class="draw"><div class="slot"></div><div class="pic"></div><div class="over" hidden></div></div><div class="cap" hidden></div><div class="lg"></div>`;
@@ -156,10 +158,10 @@ function stage(el, o = {}) {
     own.s.innerHTML = (D.blocks === 'hatch' ? `<defs>${hatch('own')}</defs>` : '') + own.f(blend(own.from, own.to, soft(k)), api).replaceAll('url(#hat', 'url(#own'); own.live = k < 1 || api.timed || api.on; own.now = k < 1 ? blend(own.from, own.to, soft(k)) : own.to
   }
   function fillSlot(sc, quick) {
-    const was = shown; shown = sc; const code = sc.code && !o.codes; own = null; slot.style.display = code || sc.line || sc.bars || sc.html || sc.draw || sc.seq || sc.time ? '' : 'none';
+    const was = shown; shown = sc; const code = sc.code && !o.codes; own = null; slot.style.display = code || sc.line || sc.bars || sc.html || sc.exhibit || sc.draw || sc.seq || sc.time ? '' : 'none';
     if (o.codes) { const pre = $('pre', o.codes), c = sc.code; o.codes.hidden = !c; if (c) { const now = c.lines.join('\n'); if (pre.dataset.v !== now) { pre.dataset.v = now; pre.innerHTML = c.lines.map(l => `<span>${esc(l) || ' '}</span>`).join('') } [...pre.children].forEach((s, i) => s.classList.toggle('hi', !!c.hi?.includes(i + 1))); const h = $('.hi', pre); if (h) pre.scrollTop = h.offsetTop - pre.offsetTop - 34 } }
     const W = draws.clientWidth || 640, H = innerWidth < 900 ? 330 : Math.max(120, draws.clientHeight - parseFloat(getComputedStyle(slot).paddingTop) - 8);
-    if (sc.draw) { const old = was.draw === sc.draw && was.data; const top = code ? sc.code.lines.join('\n') : ''; if (!$('.own', slot) || !old || (slot.dataset.v || '') !== top) { slot.dataset.v = top; slot.innerHTML = (code ? `<pre tabindex="0">${sc.code.lines.map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : '') + '<svg class="own" role="img"></svg>' } if (code) [...$('pre', slot).children].forEach((s, i) => s.classList.toggle('hi', !!sc.code.hi?.includes(i + 1))); const s = $('.own', slot); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.style.height = H + 'px'; s.dataset.draw = sc.draw; s.setAttribute('aria-label', plain(sc.data?.alt || '')); own = { s, W, H, f: C.draws[sc.draw], from: old || sc.data || {}, to: sc.data || {}, t0: performance.now(), ms: quick || still.matches || !old ? 0 : D.pace || 900, idle: 0, last: 0 }; paintOwn(performance.now()); return }
+    if (sc.draw) { const old = was.draw === sc.draw && was.data; const top = code ? sc.code.lines.join('\n') : ''; if (!$('.own', slot) || !old || (slot.dataset.v || '') !== top) { slot.dataset.v = top; slot.innerHTML = (code ? `<pre tabindex="0">${sc.code.lines.map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : '') + '<svg class="own" role="img"></svg>' } if (code) [...$('pre', slot).children].forEach((s, i) => s.classList.toggle('hi', !!sc.code.hi?.includes(i + 1))); const s = $('.own', slot); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.style.height = H + 'px'; s.dataset.draw = sc.draw; s.setAttribute('aria-label', plain(sc.data?.alt || '')); own = { s, W, H, f: C.draws[sc.draw], from: old || sc.data || {}, to: sc.data || {}, t0: performance.now(), ms: quick || still.matches || !old ? 0 : sc.data?.pace || D.pace || 900, idle: 0, last: 0 }; paintOwn(performance.now()); return }
     if (sc.seq) { const n = was.seq?.msgs.length ?? 0; slot.innerHTML = sequence({ ...sc.seq, msgs: sc.seq.msgs.map((m, i) => [m[0], m[1], m[2], m[3], m[4], !quick && i >= n]) }, W, H); return }
     if (sc.time) { slot.innerHTML = timeline(sc.time, W, H); return }
     if (code) {
@@ -171,14 +173,14 @@ function stage(el, o = {}) {
       if (!same) slot.innerHTML = `<div class="chart"><h3></h3>${b.items.map(() => '<div class="bar"><span><span></span><b></b></span><i style="width:0"></i></div>').join('')}</div>`;
       const h = $('h3', slot); h.innerHTML = b.title || ''; h.style.display = b.title ? '' : 'none'; if (!same) slot.offsetWidth;
       [...slot.querySelectorAll('.bar')].forEach((r, k) => { const i = b.items[k], v = $('b', r), bar = $('i', r); $('span span', r).innerHTML = i.label; v.className = i.tone || ''; count(v, i.text ?? i.value, quick ? 0 : 600); bar.style.transitionDuration = quick ? '.12s' : ''; bar.style.width = i.value / top * 100 + '%'; bar.style.background = i.tone ? tone(i.tone) : '' });
-    } else slot.innerHTML = sc.line ? line(sc.line, quick || was.line) : sc.html || '';
+    } else slot.innerHTML = sc.line ? line(sc.line, quick || was.line) : sc.exhibit ? exhibit(sc.exhibit) : sc.html || '';
   }
   const hud = flat => { if (flat || innerWidth < 900) return; const b = box.getBoundingClientRect(), l = [...nums.children].reduce((m, c) => Math.max(m, c.getBoundingClientRect().right), 0), r = $('.ctl', el).getBoundingClientRect(); return [l - b.left + 8, r.width ? b.right - r.left + 8 : 0, nums.getBoundingClientRect().bottom - b.top + 4] };
   const LOOK = ['label', 'sub', 'kind', 'tone', 'tag', 'tagTone', 'off', 'load', 'fill', 'hue', 'icon', 'shape', 'cells', 'marks'];
   function draw(sc, { fresh, quick } = {}) {
     if (fresh) { shown = {}; slot.innerHTML = '' }
     const was = scene.nodes || {}; scene = sc; rings = [];
-    const picture = sc.nodes && Object.keys(sc.nodes).length, side = picture && ((sc.code && !o.codes) || sc.bars || sc.line || sc.html), flat = innerWidth < 640; draws.classList.toggle('two', !!side); box.style.display = picture ? '' : 'none'; fillSlot(sc, quick);
+    const picture = sc.nodes && Object.keys(sc.nodes).length, side = picture && ((sc.code && !o.codes) || sc.bars || sc.line || sc.html || sc.exhibit), flat = innerWidth < 640; draws.classList.toggle('two', !!side); box.style.display = picture ? '' : 'none'; fillSlot(sc, quick);
     const calm = quick || still.matches, now = performance.now();
     if (!picture || fresh) { svg?.remove(); svg = lbl = null; order = ''; cur.clear(); wires = [] }
     if (!picture) { geo = null; box.style.display = 'none'; tokens = []; $('.lg', el).innerHTML = ''; foot(); return settle() }
@@ -385,7 +387,7 @@ function learn(l, i) {
   const top = `<div class="gh"><span>${T.step} ${i + 1} / ${l.steps.length}</span><span class="pl" style="--c:var(--${BADGE[s.chapter] || 'dim'})">${T[s.chapter]}</span></div>`;
   const foot = `<div class="next"><a class="btn" ${i ? `href="${href(l.id, i - 1)}"` : 'href="#"'}>${icon('back')}${T.back}</a>${last ? `<a class="btn go" href="${nx ? href(nx.id) : '#'}"><span>${nx ? `${T.finish}: ${nx.title}` : T.done}</span>${icon('next')}</a>` : `<a class="btn go" href="${href(l.id, i + 1)}"><span>${T.next}: ${l.steps[i + 1].short}</span>${icon('next')}</a>`}</div><p class="keys"><kbd>←</kbd><kbd>→</kbd><span>${T.keystep}</span><kbd>R</kbd><span>${T.replay.toLowerCase()}</span><kbd>Space</kbd>${T.pause.toLowerCase()}</p>`;
   txt.style.setProperty('--from', i < view.at ? '-14px' : '14px'); view.at = i;
-  const show = () => view.st.show(view.sc[i], s.metrics, { beats: view.pl[i], board: view.bd[i], also: s.also });
+  const show = () => { { const e = $('.stage', app); e.classList.toggle('rest', s.pic?.role === 'none'); e.dataset.role = s.pic?.role || ''; e.dataset.say = s.pic?.say || '' } view.st.show(view.sc[i], s.metrics, { beats: view.pl[i], board: view.bd[i], also: s.also }) };
   const words = () => {
     const co = s.callout;
     const C3 = { '+': 'green', '-': 'red', '−': 'red' };
@@ -407,6 +409,7 @@ function learn(l, i) {
   };
   const read = () => { txt.innerHTML = `${top}<div class="gb"><h2>${s.title}</h2>${words()}</div>${foot}`; roomy(); if (!s.explore) show(); extras(); roomy() };
   if (s.predict && !mem.q[qid(s.predict)]) {
+    $('.stage', app).classList.remove('rest');
     const p = Math.max(0, i - 1); const e = view.pl[p].at(-1); view.st.show(e?.scene || view.sc[p], e?.metrics || l.steps[p].metrics, { board: e ? e.board : view.bd[p], keep: frame([view.sc[p], ...view.pl[p].map(b => b.scene)]) });
     txt.innerHTML = `${top}<div class="gb"><h2>${s.predict.q}</h2><div class="pq"></div><div class="rest"></div></div>`;
     ask($('.pq', txt), s.predict, () => { $('.skip', txt)?.remove(); $('.rest', txt).innerHTML = `<h2>${s.title}</h2>${words()}`; txt.insertAdjacentHTML('beforeend', foot); if (!s.explore) show(); extras(); roomy() }, `<button class="link skip">${T.skip}</button>`);
