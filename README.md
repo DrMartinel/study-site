@@ -9,7 +9,7 @@ Every course gets a design made for its subject. These four come from the same e
 ## Install
 
 ```bash
-git clone <this repository> ~/.claude/skills/study-site
+git clone https://github.com/DrMartinel/study-site.git ~/.claude/skills/study-site
 ```
 
 It needs Node 22 or newer, and Chrome or Chromium for the step that checks the pictures. There is nothing else to install.
@@ -49,3 +49,7 @@ The pages use plain SVG and no libraries. Fonts load from Google Fonts, with sys
 ## Thanks
 
 The idea came from [Designed to Scale](https://designed-to-scale.vercel.app/) by Dilum Sanjaya, and from [Algo Lab](https://byte-sized-algorithms.vercel.app/) and [Protocol Explorer](https://protocol-explorer-alpha.vercel.app/). No code, text or drawings were taken from them. `examples/designed-to-scale-guide.js` is a course about how the first one teaches.
+
+## Licence
+
+[MIT](LICENSE)
