@@ -42,7 +42,7 @@ The build refuses a course whose lessons use an idea before teaching it, whose o
 | `references/` | how to plan a curriculum, choose a design, write a lesson; the format of `course.js` |
 | `assets/` | the page: layout, drawing, colours, blocks, Vietnamese page words |
 | `scripts/` | build and look |
-| `examples/` | six courses, each with a different design or purpose |
+| `examples/` | seven courses, each with a different design or purpose |
 
 The pages use plain SVG and no libraries. Fonts load from Google Fonts, with system fonts as a fallback. Progress stays in the reader's browser.
 

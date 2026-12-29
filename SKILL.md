@@ -11,7 +11,7 @@ Needs Node 22 or newer, and Chrome or Chromium for the pictures. Nothing to inst
 
 ## Steps
 
-0. **Look for an existing course** in `~/study-sites/` if they may be asking to change or extend one (see *Changing a course later*).
+0. **Look in `~/study-sites/`.** They may be asking to change or extend a course there (see *Changing a course later*). For a new one, a finished course there shows the depth and finish they expect: open one `src/` picture file and see how it is made. Take the standard from it, not the look.
 1. **Settle the aim.** What should the learner be able to *do* after, what do they already know, and how much time do they have? Take it from the conversation. If it is missing, assume a curious beginner to the topic and say so; ask only if the answer would change the whole course. Write in the language the user studies in: the one they asked for, or that of their document. Set `lang`; the build lists any of the page's own words still to translate.
 2. **Get the facts right.** Read the whole source they gave you; a Google Docs or Drive link through the Drive or Docs connector, not the web page. If it sets its own limits (exam questions, a chapter list, lecture notes), cover all of it and add nothing that would be marked wrong. For anything recent, disputed or numeric, look it up. A confident wrong lesson is worse than none. If the subject runs (code, a query, a formula), run it on the version the learner uses, in a throwaway folder, and take every number and claimed result from that. When a source belongs to someone else, explain the ideas in your own words with your own examples, credit it and link to it. Leave out names and details of private people found in it.
 3. **Design the whole curriculum.** Read `references/curriculum.md` and work backwards: outcomes, the exercises that prove them, the ideas those need, what depends on what, what people wrongly believe first, then lessons and their order. Put it in `course.js` as `curriculum`, with every lesson carrying `teaches` and `uses`, and no steps yet (`planned: true`). Check it:
@@ -33,7 +33,11 @@ Needs Node 22 or newer, and Chrome or Chromium for the pictures. Nothing to inst
    ```bash
    node <skill>/scripts/look.mjs index.html <folder for the pictures>
    ```
-   One course at a time; two at once slow each other down. Then look at every sheet yourself: is each picture clear without its text, is anything covered, tiny or empty? Fix and look again. Watch one play run in a browser if you have one, because a still cannot show that a caption goes by too fast.
+   A picture of the course's own must also be seen moving; this puts eight moments of each on a sheet:
+   ```bash
+   node <skill>/scripts/look.mjs index.html <folder> --film
+   ```
+   One course at a time; two at once slow each other down. Then look at every sheet yourself: is each picture clear without its text, is anything covered, tiny or empty? Fix and look again. In the film: does each picture show the thing *happening*, do lines touch what they join, does anything cross a label? Watch one play run in a browser if you have one, because a still cannot show that a caption goes by too fast.
 9. **Deliver.** Keep the course in a folder that lasts, `~/study-sites/<topic>/`, unless they have a place for it: `course.js` (and `src/`) and `index.html`. Create it as an artifact where you can, following that tool's own guide; it is private to them. If the tool refuses to read from that folder, copy `index.html` to your scratch folder and use that copy. Save the link in `artifact.txt` beside the course. Without artifacts, give them the file. Later changes are made in `course.js` and rebuilt, never in the HTML. Keep `id` the same across versions, or their progress is lost.
 10. **Tell them how to use it**, in two or three lines: predict before reading, write the recap from memory, come back when Review shows a number. The Plan page shows which ideas are solid. Then offer the next module, or to quiz them in the chat on what they just did.
 

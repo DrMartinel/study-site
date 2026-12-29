@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Opens a built page in Chrome, walks all of it, and photographs every step.
 // usage: node look.mjs index.html [folder for the pictures]
+//        node look.mjs index.html folder --film [step,step]   eight moments of each drawing of the course's own while it moves, at two widths
 // Needs Node 22+ and any Chrome or Chromium. Set CHROME=/path/to/chrome if it is not found.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,9 +9,10 @@ import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const file = process.argv[2]; if (!file || !existsSync(file)) { console.error('usage: node look.mjs index.html [folder]'); process.exit(2) }
-if (!globalThis.WebSocket) { console.error('look.mjs needs Node 22 or newer. Without it, open the page by hand (SKILL.md, step 7).'); process.exit(2) }
-const URL0 = pathToFileURL(resolve(file)).href, dir = resolve(process.argv[3] || join(dirname(resolve(file)), 'look')); mkdirSync(dir, { recursive: true });
+const filmAt = process.argv.indexOf('--film'), filming = filmAt > 0, wanted = filming && process.argv[filmAt + 1]?.split(',').map(s => '#' + s.replace(/^#/, '')), args = filming ? process.argv.slice(2, filmAt) : process.argv.slice(2);
+const file = args[0]; if (!file || !existsSync(file)) { console.error('usage: node look.mjs index.html [folder]'); process.exit(2) }
+if (!globalThis.WebSocket) { console.error('look.mjs needs Node 22 or newer. Without it, open the page by hand (SKILL.md, step 8).'); process.exit(2) }
+const URL0 = pathToFileURL(resolve(file)).href, dir = resolve(args[1] || join(dirname(resolve(file)), 'look')); mkdirSync(dir, { recursive: true });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function findChrome() {
@@ -18,7 +20,7 @@ function findChrome() {
   const pw = join(homedir(), '.cache/ms-playwright'); if (existsSync(pw)) for (const d of readdirSync(pw).filter(d => d.startsWith('chromium-'))) for (const s of ['chrome-linux64', 'chrome-linux']) found.push(join(pw, d, s, 'chrome'));
   return found.find(p => p && existsSync(p));
 }
-const chrome = findChrome(); if (!chrome) { console.error('No Chrome or Chromium found. Set CHROME=/path, or open the page by hand (SKILL.md, step 7).'); process.exit(2) }
+const chrome = findChrome(); if (!chrome) { console.error('No Chrome or Chromium found. Set CHROME=/path, or open the page by hand (SKILL.md, step 8).'); process.exit(2) }
 const profile = mkdtempSync(join(tmpdir(), 'study-look-'));
 const proc = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const done = code => { proc.once('exit', () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }) } catch { } process.exit(code) }); proc.kill() };
@@ -58,9 +60,22 @@ const legible = () => {
 };
 const skip = () => { const b = document.querySelector('.skip'); if (b) b.click(); return !!b };
 
-try {
+async function main() { try {
   const first = await tab(1280, 800), hrefs = s => first.run(s => [...document.querySelectorAll(s)].map(a => a.getAttribute('href')), s), steps = [];
   await first.open('#'); for (const l of [...new Set(await hrefs('main a.card'))]) { await first.open(l); steps.push(...await hrefs('.rail a')) }
+  if (filming) {
+    let list = wanted; if (!list) { const by = {}; await first.calm(); for (const h of steps) { await first.open(h); await first.run(skip); await wait(40); const d = await first.run(() => document.querySelector('.own')?.dataset.draw); if (d) (by[d] ??= []).push(h) } list = Object.values(by).map(v => v[Math.floor(v.length / 2)]) }
+    if (!list.length) { console.log('no drawings of its own to film'); await done(0); return }
+    const jobs = list.flatMap(h => [[h, 1366, 768], [h, 390, 844]]), rows = {}, one = async () => { for (let j; j = jobs.shift();) { const [h, w, hh] = j, t = await tab(w, hh); await t.open(h); if (await t.run(skip)) await wait(100);
+      for (let i = 0; i < 10 && await t.run(() => { const f = document.querySelector('.fw:not([disabled])'); if (!f?.offsetParent) return false; f.click(); return true }); i++) await wait(60);
+      const t0 = Date.now(), shots = []; for (let i = 0; i < 8; i++) { await wait(Math.max(0, t0 + 900 + i * 750 - Date.now())); const p = join(dir, `film-${w}-${h.slice(1)}-${i}.png`); if (await t.shot(p, '.draw')) shots.push(p) } (rows[w] ??= {})[h] = shots } };
+    await Promise.all(Array.from({ length: 5 }, one)); const t = await tab(1366, 768);
+    for (const [w, set] of Object.entries(rows)) { const all = Object.entries(set).sort(([a], [b]) => steps.indexOf(a) - steps.indexOf(b)), per = 4, px = w > 900 ? 460 : 230, cols = w > 900 ? 4 : 8; for (let i = 0; i < all.length; i += per) { const page = join(dir, 'sheet.html'), to = join(dir, `film-${w > 900 ? 'wide' : 'phone'}-${i / per + 1}.png`);
+      writeFileSync(page, `<body style="margin:0;background:#888;font:14px sans-serif"><div style="padding:8px;width:max-content">${all.slice(i, i + per).map(([h, s]) => `<b style="background:#fff;padding:1px 6px">${h}</b><div style="display:grid;grid-template-columns:repeat(${cols},${px}px);gap:6px;margin-bottom:10px">${s.map(p => `<img src="${pathToFileURL(p).href}" style="width:100%">`).join('')}</div>`).join('')}</div>`);
+      await t.goto(pathToFileURL(page).href); for (let n = 0; n < 50 && !await t.run(() => document.images.length > 0 && [...document.images].every(i => i.complete)).catch(() => false); n++) await wait(100); const [W, H] = await t.run(() => { const r = document.querySelector('div').getBoundingClientRect(); return [Math.ceil(r.width), Math.ceil(r.height)] }); await t.size(W, H); await wait(150); await t.shot(to); rmSync(page); console.log('  ' + to) } }
+    for (const s of Object.values(rows).flatMap(o => Object.values(o).flat())) rmSync(s, { force: true });
+    flaws.forEach(f => console.log('check  ' + f)); console.log(`filmed ${list.length} drawings: ${list.join(' ')}`); await done(0); return
+  }
   await first.open('#practice'); const tries = [...new Set((await hrefs('main a.card')).filter(h => h.startsWith('#try-')))], pages = ['#', '#plan', '#practice', '#cheatsheet', '#review'], shots = {};
   if (!steps.length) flaw('course', 'no lesson steps found');
 
@@ -99,4 +114,5 @@ try {
     }
   }
   flaws.forEach(f => console.log('check  ' + f)); console.log(`walked ${steps.length} steps and ${tries.length} exercises: ${flaws.length} to check\nlook at these:`); sheets.forEach(s => console.log('  ' + s)); done(0);
-} catch (e) { flaws.forEach(f => console.log('check  ' + f)); console.error('ERROR  ' + e.stack); done(1) }
+} catch (e) { flaws.forEach(f => console.log('check  ' + f)); console.error('ERROR  ' + e.stack); done(1) } }
+main();

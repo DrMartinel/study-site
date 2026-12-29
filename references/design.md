@@ -95,7 +95,21 @@ play: [{ say: 'Move it out, and it pulls harder.', with: { data: { arm: .9 } } }
   - Show the cost in time: a full scan should look long beside an index lookup. Things that happen together move together; things that happen in turn take turns.
   - `k.fade` (0 to 1) dims what is about to start again, so it does not jump. Hide a result, or an answer in words, until the act has reached it.
   - In a glide, `k.p` runs 0 to 1, with `k.from` and `k.to` the data on either side. Use them so that a play's moments show the same journey and not a fade. `design.pace` sets the length of a glide in ms (900; about 1900 when things travel).
-  - Look at it moving. Take six or eight frames half a second apart; a still of the end state cannot show a block covering its own label.
+  - Look at it moving. `look.mjs index.html <folder> --film` puts eight moments of every such drawing on a sheet (`--film lesson-3,lesson-5` for chosen steps); a still of the end state cannot show a block covering its own label.
+- Tools to save you writing them again; use these before making your own:
+
+| | |
+|---|---|
+| `k.part(a, from, to)` | 0 to 1 while `a` goes from one to the other |
+| `k.turn(a, i, n, overlap)` | the turn of thing `i` of `n`; `overlap` .6 lets the next start early |
+| `k.ease(t)`, `k.hop([x, y], [u, v], t, height)` | a soft start and stop; a point on its way, in an arc (`height` 0 is straight) |
+| `k.rect(x, y, w, h, { tone, fill, r, dash, o })` | a tinted box; `o` is how solid it is |
+| `k.text(x, y, text, width, { size, bold, tone, anchor })` | lettering broken into lines that fit `width`, centred on the point |
+| `k.dot([x, y], { tone, r })` | something that travels |
+| `k.link(a, b, { tone, dash, bend, tip })` | a line between two boxes `{ x, y, w, h }` or points. It touches both; put `.svg` in the picture and `k.dot(l.at(t))` on it |
+| `k.tiles(box, n, cols)` | `n` equal squares to count: `.c` the side, `.at(i)` the middle of one |
+| `k.tint(tone, strength)`, `k.breadth(text, size)` | a pale fill; about how wide lettering is |
+
 - `k.t` is the time in seconds, for something that truly never stops. It is 0 for readers who ask for less motion.
 - Work from `k.W` and `k.H`, never from fixed positions: a phone gives about 330 by 330, a laptop with a caption and a docked board can be as low as 170.
 - **A line starts and ends on the things it joins.** Take its ends from the blocks as drawn (a corner of the tray, the side of the server), never from the edge of the area they were given: a block shrinks to fit, and the line is left hanging in the air. Look at the narrowest and the lowest stage for gaps.
@@ -125,7 +139,7 @@ Three sites by one author, on neighbouring subjects. The frame stays; each answe
 | Blocks | pastel solids | paper with one hatched accent | line drawings, one blue |
 | Letters | equal width | plain sans | condensed capitals |
 
-Five courses here, as different from each other:
+Six courses here, as different from each other:
 
 | `examples/` | Subject | Its answer |
 |---|---|---|
@@ -133,6 +147,7 @@ Five courses here, as different from each other:
 | `insertion-sort.js` | an algorithm | cells, marks, code panel, docked board, hatch, `ember` |
 | `web-request.js` | a conversation of machines | shapes, docked log, sequence, line, square, light |
 | `moon-phases.js` | something in the sky | its own `draws`, a time line, `reader`, serif |
+| `fractions.js` | arithmetic | a flat picture that acts: strips are cut, then counted; light. **Read it before drawing your own** |
 | `exam-vi.js` | a school exam, in Vietnamese | front view, its own `shapes`, essay |
 
 `binary-search.js` shows every plain kind of scene in the least space.
