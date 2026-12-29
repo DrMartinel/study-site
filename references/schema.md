@@ -10,7 +10,7 @@ export default {
   look: 'light',                               // how it opens the first time; dark if left out. The reader can switch
   design: { why, type, blocks, frame, … },     // required: see design.md
   draws: { … }, shapes: { … },                 // pictures and blocks of your own: see design.md
-  curriculum: { learner, outcomes, ideas, capstone },   // required: see curriculum.md
+  curriculum: { learner, outcomes, sources, covers, left, ideas, capstone },   // required: see curriculum.md
   modules: [{ id, title, lessons: [Lesson] }],
   practice: [Exercise], sheet: [Section],      // optional
 }
@@ -21,6 +21,7 @@ export default {
 ```js
 { id: 'caching', title, summary, minutes: 9,
   teaches: ['cache'], uses: ['bottleneck'],    // idea ids; planned: true in place of steps for later lessons
+  plan: { shape, case, breaks },               // the sketch made before the steps; see curriculum.md
   goals: [{ text, step: 3 }],
   metrics: { t: 'Page time', d: 'Database' },  // figures above the picture: key → label
   legend: { main: 'request', ok: 'reply' },    // what each flow colour means here

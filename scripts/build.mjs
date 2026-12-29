@@ -2,13 +2,14 @@
 // Checks a course file and writes it as one self-contained HTML page.
 // usage: node build.mjs course.js out.html      build the page
 //        node build.mjs course.js --plan       print and check the curriculum only
+//        node build.mjs course.js --plan plan.md   the same, and write it as a page to read and agree on
 //        node build.mjs course.js --check      check everything, write nothing
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { resolve as abs, dirname, join } from 'node:path';
 const [src, out] = process.argv.slice(2).filter(a => !a.startsWith('--')), planOnly = process.argv.includes('--plan'), only = planOnly || process.argv.includes('--check');
-if (!src || (!out && !only)) { console.error('usage: node build.mjs course.js out.html | --plan | --check'); process.exit(2) }
+if (!src || (!out && !only)) { console.error('usage: node build.mjs course.js out.html | --plan [plan.md] | --check'); process.exit(2) }
 const A = join(dirname(new URL(import.meta.url).pathname), '..', 'assets');
 const { place, scenes, resolve, beats, lanes, frame, boards, rowsOf, shapes, inside, over, meet, upto } = await import(pathToFileURL(join(A, 'geo.js')));
 const ICONS = [...readFileSync(join(A, 'engine.js'), 'utf8').match(/const ICON = \{([^}]+)\}/)[1].matchAll(/([a-z]+): '/g)].map(m => m[1]);
@@ -25,6 +26,8 @@ const words0 = existsSync(join(A, `ui.${C.lang}.js`)) ? (await import(pathToFile
 const errs = [], warns = [], err = (w, m) => errs.push(`${w}: ${m}`), warn = (w, m) => warns.push(`${w}: ${m}`);
 const CH = ['example', 'yourturn', 'setup', 'problem', 'technique', 'solution', 'tradeoff', 'insight', 'recap'], KINDS = ['box', 'person', 'store', 'queue', 'note', 'slab', 'cell'], TONES = ['good', 'bad', 'warn', 'accent'], FLOW = ['main', 'ok', 'bad', 'warn', 'alt'];
 const every = C.modules.flatMap(m => m.lessons), lessons = every.filter(l => l.steps), arr = x => [].concat(x || []), L = Object.fromEntries(lessons.map(l => [l.id, l]));
+const NEED = { know: 2, explain: 5, deep: 10 }; // minutes a question takes, by how far the learner must get with it
+const READ = { full: 'read in full', part: 'read in part', no: 'not read' }, SHAPES = ['chain', 'fade', 'contrast', 'explore', 'walk'];
 const words = s => String(s || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
 const see = (w, s) => { if (!s) return; const [id, n = 1] = s.split('/'); if (!L[id] || !L[id].steps[n - 1]) err(w, `see "${s}" points nowhere`) };
 
@@ -177,11 +180,51 @@ function curriculum() {
   }
   const cap = P.find(p => p.id === K.capstone); if (cap && arr(cap.idea).length < 3) warn(w, 'the capstone should need three ideas or more'); if (!cap && !K.capstone?.planned && !planOnly) warn(w, 'no capstone exercise');
   for (const l of lessons) { const t = words(l.steps.map(s => [].concat(s.body || [], s.takeaways || [], s.callout?.text || '', s.predict ? [s.predict.q, ...s.predict.options, s.predict.why] : []).join(' ')).join(' ')), m = t / (160 * SYL) + l.steps.reduce((a, s) => a + .35 + (s.predict ? .5 : 0) + (s.explore ? 1 : 0) + (s.takeaways ? 1.5 : 0), 0); if (l.minutes < m * .6 || l.minutes > m * 1.7) warn(l.id, `says ${l.minutes} minutes, looks like ${Math.round(m)}`) }
+  const { S, V } = groundwork(K, I, ids, P);
   if (planOnly) {
+    if (out && !errs.length) { writeFileSync(out, planPage(K, I, S, V)); console.log(`wrote ${abs(out)}\n`) }
     console.log(`For: ${K.learner}\n\nAt the end they can:`); O.forEach(o => console.log(`  - ${o.text}   [${arr(o.evidence).join(', ') || 'no evidence yet'}]`));
     C.modules.forEach(m => { console.log(`\n${m.title}`); m.lessons.forEach(l => { console.log(`  ${l.title} (${l.minutes} min${l.steps ? '' : ', planned'})${arr(l.uses).length ? '   uses ' + arr(l.uses).join(', ') : ''}`); arr(l.teaches).filter(i => I[i]).forEach(i => console.log(`    + ${I[i].name}${arr(I[i].needs).length ? `   needs ${arr(I[i].needs).join(', ')}` : ''}${I[i].wrong ? `\n        not: ${I[i].wrong}` : ''}`)) }) });
+    if (V.length) { console.log('\nWhat it must answer:'); V.forEach(v => console.log(`  - ${v.ask}   [${v.depth}: ${arr(v.at).join(', ') || 'nowhere'}]`)) }
+    if (Object.keys(S).length) { console.log('\nSources:'); Object.values(S).forEach(x => console.log(`  - ${x.name}: ${READ[x.read] || x.read}${x.note ? `, ${x.note}` : ''}`)) }
     console.log(`\n${every.reduce((n, l) => n + l.minutes, 0)} minutes of lessons, ${ids.length} ideas, ${every.length} lessons (${lessons.length} written)\n`);
   }
+}
+// what the plan rests on: the questions it must answer, how deep, and what was read for it
+function groundwork(K, I, ids, P) {
+  const w = 'plan', S = K.sources || {}, V = K.covers || [], big = every.length > 3, home = {};
+  if (planOnly && big && !V.length) warn(w, 'no covers: list what the material asks, or what someone who knows this can answer, and how deep each goes');
+  if (planOnly && big && !Object.keys(S).length) warn(w, 'no sources: list what you read for this, and what you were given and did not read');
+  for (const v of V) {
+    const at = `covers "${String(v.ask).slice(0, 50)}"`; if (!v.ask || !NEED[v.depth]) { err(at, `needs ask and depth (${Object.keys(NEED).join(', ')})`); continue }
+    const places = arr(v.at), own = [...new Set(places.map(x => x.split('/')[0]).filter(x => every.some(l => l.id === x)))];
+    for (const x of places) { const [id, n] = x.split('/'), l = every.find(l => l.id === id); if (!l && !P.some(p => p.id === id)) err(at, `"${x}" is no lesson or exercise`); else if (n && (l ? l.steps && !l.steps[n - 1] : true)) err(at, `"${x}" is no step`) }
+    if (!own.length) { if (!places.length) err(at, 'has no lesson: give it one, or move it to left with the reason'); else if (places.every(x => P.some(p => p.id === x))) err(at, 'is only asked in Practice, no lesson teaches it'); continue }
+    own.forEach(id => (home[id] ??= []).push(NEED[v.depth] / own.length));
+    if (v.depth === 'deep' && own.reduce((n, id) => n + arr(every.find(l => l.id === id).teaches).length, 0) < 2) warn(at, 'is to go deep, but its lessons teach a single idea');
+  }
+  for (const l of every) { const need = Math.round((home[l.id] || []).reduce((a, b) => a + b, 0)); if (need > l.minutes) err(l.id, `crammed: ${home[l.id].length === 1 ? '1 question needs' : home[l.id].length + ' questions need'} about ${need} minutes, it has ${l.minutes}. Split it, or lower a depth and tell the learner`); }
+  if (planOnly && V.length) { const idle = every.filter(l => !home[l.id]); if (idle.length) warn(w, `lessons that answer nothing in covers, are they needed? ${idle.map(l => l.id).join(', ')}`) }
+  for (const [k, x] of Object.entries(S)) {
+    if (!x.name || !(x.read in READ)) err(w, `source ${k} needs name and read (${Object.keys(READ).join(', ')})`); if (x.read !== 'full' && !x.note) err(w, `source ${k}: say in note ${x.read === 'part' ? 'which part you read' : 'why it was not read'}`);
+    if (planOnly && x.read !== 'no' && !ids.some(i => arr(I[i].from).includes(k))) warn(w, `source ${k} was read, but no idea comes from it`);
+  }
+  for (const i of ids) { for (const k of arr(I[i].from)) if (!S[k]) err(w, `idea ${i} comes from "${k}", which is not under sources`); else if (S[k].read === 'no') err(w, `idea ${i} rests on "${k}", which nobody read`); if (planOnly && Object.keys(S).length && !arr(I[i].from).length) warn(w, `idea ${i} has no source (from)`) }
+  if (planOnly && big) { const bare = every.filter(l => !l.steps && !['shape', 'case', 'breaks'].every(k => l.plan?.[k])); if (bare.length) warn(w, `no plan: { shape, case, breaks } yet: ${bare.map(l => l.id).join(', ')}`) }
+  for (const l of every) if (l.plan?.shape && !SHAPES.includes(l.plan.shape)) err(l.id, `shape is one of ${SHAPES.join(', ')}`);
+  for (const x of K.left || []) if (!x.what || !x.why) err(w, 'left needs what and why');
+  return { S, V };
+}
+function planPage(K, I, S, V) {
+  const t = x => plain(x ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' '), title = id => every.find(l => l.id === id)?.title || (C.practice || []).find(p => p.id === id)?.title || id, out = [`# Plan: ${t(C.title)}`, `**For:** ${t(K.learner)}`];
+  const part = (h, rows) => rows.length && out.push(`## ${h}`, rows.join('\n'));
+  part('At the end you can', (K.outcomes || []).map(o => `- ${t(o.text)}`).concat(K.capstone ? `\nThe last test: ${t(K.capstone.planned || title(K.capstone))}` : []));
+  C.modules.forEach((m, i) => part(`${i + 1}. ${t(m.title)}`, m.lessons.map(l => `- **${t(l.title)}** (${l.minutes} min). ${t(l.summary)}` + [['Case', l.plan?.case], ['Goes wrong', l.plan?.breaks], ['You will know', arr(l.teaches).filter(i => I[i]).map(i => I[i].name).join('; ')]].filter(x => x[1]).map(([k, v]) => `\n  - ${k}: ${t(v)}`).join(''))));
+  part('What it answers', V.length ? ['| Question | Depth | Where |', '|---|---|---|', ...V.map(v => `| ${t(v.ask)} | ${v.depth} | ${arr(v.at).map(x => t(title(x.split('/')[0]))).filter((x, i, a) => a.indexOf(x) === i).join(', ')} |`)] : []);
+  part('Left out', (K.left || []).map(x => `- ${t(x.what)}: ${t(x.why)}`));
+  part('Sources', Object.values(S).map(x => `- ${x.url ? `[${t(x.name)}](${x.url})` : t(x.name)}: ${READ[x.read]}${x.note ? `, ${t(x.note)}` : ''}`));
+  part('Look', C.design?.why ? [t(C.design.why)] : []);
+  out.push(`${every.length} lessons, ${every.reduce((n, l) => n + l.minutes, 0)} minutes.`); return out.join('\n\n') + '\n';
 }
 if (DS.pace != null && !(DS.pace >= 400 && DS.pace <= 4000)) err('design', 'pace is how long a picture glides, 400 to 4000 ms');
 for (const d of solids) if (!DS.solid?.[d]) warn(`drawing ${d}`, 'is drawn in solids: say in design.solid what the depth shows, or draw it flat (references/design.md, Solid or flat?)');

@@ -23,6 +23,8 @@ Ask in your own words, in any folder:
 - "Plan a course on linear algebra, and write the first module"
 - "Add a lesson on indexes to my Django course"
 
+Before writing anything longer than three lessons it shows you a plan and waits: what you will be able to do, which questions each lesson answers and how deep, what was read for it, and what is left out.
+
 Courses are kept in `~/study-sites/<topic>/`, so you can come back and change one later.
 
 ## What a course is
@@ -34,7 +36,7 @@ node scripts/build.mjs examples/insertion-sort.js sort.html   # check and build
 node scripts/look.mjs sort.html pictures                      # open every step, report what is broken, photograph it
 ```
 
-The build refuses a course whose lessons use an idea before teaching it, whose outcomes have no exercise, or whose colours are hard to read. It points out overlapping blocks, long captions, and quizzes whose right answer is always the longest.
+The build refuses a course that squeezes too many questions into one lesson, rests on a source nobody read, uses an idea before teaching it, has outcomes without an exercise, or has colours that are hard to read. It points out overlapping blocks, long captions, and quizzes whose right answer is always the longest.
 
 | | |
 |---|---|
