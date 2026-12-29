@@ -44,6 +44,8 @@ Drawn from a close look at designed-to-scale.vercel.app (40 lessons, 445 steps, 
 
 Motion is for what a still picture cannot say: order, direction, waiting, who took turns, what got lost. The page already does the common part: old boxes leave, the rest glide, new ones drop in, links draw themselves, changed boxes get a ring, figures count to their new value, and only then does traffic start. You get that by keeping node ids the same from step to step and changing little.
 
+A picture you drew yourself gets only the glide for free. Give it an act of its own with `k.act()` (see `design.md`), or it does nothing but come and go.
+
 Choose the lightest thing that shows the idea:
 
 | The idea is | Use |

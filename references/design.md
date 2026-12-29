@@ -79,6 +79,12 @@ play: [{ say: 'Move it out, and it pulls harder.', with: { data: { arm: .9 } } }
 ```
 
 - `k.c(name)` gives a colour: `ink dim line main alt good bad warn accent edge rule panel bg soft`. `k.say(x, y, text, { size, bold, tone, anchor })`, `k.arrow(x1, y1, x2, y2, { tone, dash, wide })`.
+- **Show the thing happening, not only its arrival.** Left alone, a picture glides from one state to the next and stops, so blocks just come and go. `const a = k.act(seconds, rest)` goes from 0 to 1 while the picture acts its story out, three times, with Pause and Replay beside it. It is 1 whenever the finished picture should stand: during a glide, inside a play, for readers who ask for less motion. So draw the finished state at 1 and work back: `part = (a, x, y) => clamp((a - x) / (y - x))` gives each piece its turn.
+  - Move what really moves, along the way it really goes: rows fly from the table to memory, a reading head sweeps the pages, a refused write bounces. Something that merely bobs or glows says nothing.
+  - Show the cost in time: a full scan should look long beside an index lookup. Things that happen together move together; things that happen in turn take turns.
+  - `k.fade` (0 to 1) dims what is about to start again, so it does not jump. Hide a result, or an answer in words, until the act has reached it.
+  - In a glide, `k.p` runs 0 to 1, with `k.from` and `k.to` the data on either side. Use them so that a play's moments show the same journey and not a fade. `design.pace` sets the length of a glide in ms (900; about 1900 when things travel).
+  - Look at it moving. Take six or eight frames half a second apart; a still of the end state cannot show a block covering its own label.
 - `k.t` is the time in seconds, for something that truly never stops. It is 0 for readers who ask for less motion.
 - Work from `k.W` and `k.H`, never from fixed positions: a phone gives about 330 by 330, a laptop with a caption and a docked board can be as low as 170.
 - `data.alt` says in words what is drawn.

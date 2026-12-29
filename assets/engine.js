@@ -147,12 +147,19 @@ function stage(el, o = {}) {
   }
   /* code, charts and html sit in the slot; what stayed the same is kept, so only the change moves */
   let shown = {}, own = null;
-  function paintOwn(now) { const k = own.ms ? unit((now - own.t0) / own.ms) : 1, api = kit(own.W, own.H, still.matches ? 0 : now / 1000); own.s.innerHTML = (D.blocks === 'hatch' ? `<defs>${hatch('own')}</defs>` : '') + own.f(blend(own.from, own.to, soft(k)), api).replaceAll('url(#hat', 'url(#own'); own.live = k < 1 || api.timed; own.now = k < 1 ? blend(own.from, own.to, soft(k)) : own.to }
+  /* a picture of one's own: it glides to its new data, and after that may act its story out, three times; act() is 1 whenever the finished picture should stand */
+  function paintOwn(now, dt = 0) {
+    const k = own.ms ? unit((now - own.t0) / own.ms) : 1, api = kit(own.W, own.H, still.matches ? 0 : now / 1000), telling = play && !play.over && !play.hand;
+    if (k >= 1 && dt && now - own.last < 30) { own.due = (own.due || 0) + dt; return } own.last = now;
+    if (k >= 1 && !telling && !(paused && !play?.hand)) own.idle += dt + (own.due || 0); own.due = 0;
+    Object.assign(api, { p: k, from: own.from, to: own.to, fade: 1, act: (sec = 4, rest = 2) => { if (still.matches) return 1; own.loops = true; if (k < 1 || telling) { api.on = true; return 1 } if (own.idle > .6 + 3 * (sec + rest)) return 1; api.on = true; if (own.idle < .6) return 1; const q = (own.idle - .6) % (sec + rest) / sec; if (q < .06) { api.fade = 1 - q / .06; return 1 } if (q >= 1) return 1; api.fade = unit((q - .06) / .05); return (q - .06) / .94 } });
+    own.s.innerHTML = (D.blocks === 'hatch' ? `<defs>${hatch('own')}</defs>` : '') + own.f(blend(own.from, own.to, soft(k)), api).replaceAll('url(#hat', 'url(#own'); own.live = k < 1 || api.timed || api.on; own.now = k < 1 ? blend(own.from, own.to, soft(k)) : own.to
+  }
   function fillSlot(sc, quick) {
     const was = shown; shown = sc; const code = sc.code && !o.codes; own = null; slot.style.display = code || sc.line || sc.bars || sc.html || sc.draw || sc.seq || sc.time ? '' : 'none';
     if (o.codes) { const pre = $('pre', o.codes), c = sc.code; o.codes.hidden = !c; if (c) { const now = c.lines.join('\n'); if (pre.dataset.v !== now) { pre.dataset.v = now; pre.innerHTML = c.lines.map(l => `<span>${esc(l) || ' '}</span>`).join('') } [...pre.children].forEach((s, i) => s.classList.toggle('hi', !!c.hi?.includes(i + 1))); const h = $('.hi', pre); if (h) pre.scrollTop = h.offsetTop - pre.offsetTop - 34 } }
     const W = draws.clientWidth || 640, H = innerWidth < 900 ? 330 : Math.max(120, draws.clientHeight - parseFloat(getComputedStyle(slot).paddingTop) - 8);
-    if (sc.draw) { const old = was.draw === sc.draw && was.data; const top = code ? sc.code.lines.join('\n') : ''; if (!$('.own', slot) || !old || (slot.dataset.v || '') !== top) { slot.dataset.v = top; slot.innerHTML = (code ? `<pre tabindex="0">${sc.code.lines.map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : '') + '<svg class="own" role="img"></svg>' } if (code) [...$('pre', slot).children].forEach((s, i) => s.classList.toggle('hi', !!sc.code.hi?.includes(i + 1))); const s = $('.own', slot); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.style.height = H + 'px'; s.setAttribute('aria-label', plain(sc.data?.alt || '')); own = { s, W, H, f: C.draws[sc.draw], from: old || sc.data || {}, to: sc.data || {}, t0: performance.now(), ms: quick || still.matches || !old ? 0 : 900 }; paintOwn(performance.now()); return }
+    if (sc.draw) { const old = was.draw === sc.draw && was.data; const top = code ? sc.code.lines.join('\n') : ''; if (!$('.own', slot) || !old || (slot.dataset.v || '') !== top) { slot.dataset.v = top; slot.innerHTML = (code ? `<pre tabindex="0">${sc.code.lines.map(l => `<span>${esc(l) || ' '}</span>`).join('')}</pre>` : '') + '<svg class="own" role="img"></svg>' } if (code) [...$('pre', slot).children].forEach((s, i) => s.classList.toggle('hi', !!sc.code.hi?.includes(i + 1))); const s = $('.own', slot); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.style.height = H + 'px'; s.setAttribute('aria-label', plain(sc.data?.alt || '')); own = { s, W, H, f: C.draws[sc.draw], from: old || sc.data || {}, to: sc.data || {}, t0: performance.now(), ms: quick || still.matches || !old ? 0 : D.pace || 900, idle: 0, last: 0 }; paintOwn(performance.now()); return }
     if (sc.seq) { const n = was.seq?.msgs.length ?? 0; slot.innerHTML = sequence({ ...sc.seq, msgs: sc.seq.msgs.map((m, i) => [m[0], m[1], m[2], m[3], m[4], !quick && i >= n]) }, W, H); return }
     if (sc.time) { slot.innerHTML = timeline(sc.time, W, H); return }
     if (code) {
@@ -212,7 +219,7 @@ function stage(el, o = {}) {
     if (!quick) { tokens = []; G[2].innerHTML = G[4].innerHTML = G[6].innerHTML = '' }
     foot(); live = false; moving = true; frame(now);
   }
-  const foot = () => { const run = play || (scene.nodes && scene.flows?.length && !still.matches), q = (s, on) => $(s, el).style.display = on ? '' : 'none'; q('.ctl', run); q('.bk', play); q('.fw', play); q('.re', !play); q('.pa', !play || !still.matches);  if (play) { $('.bk', el).disabled = play.i === 0; $('.fw', el).disabled = play.i === play.beats.length - 1 } const [ic, tx] = play?.over ? ['replay', T.replay] : paused ? ['play', T.play] : ['pause', T.pause]; if (pa.dataset.k !== ic) { pa.dataset.k = ic; pa.innerHTML = icon(ic) + tx } };
+  const foot = () => { const run = play || own?.loops || (scene.nodes && scene.flows?.length && !still.matches), q = (s, on) => $(s, el).style.display = on ? '' : 'none'; q('.ctl', run); q('.bk', play); q('.fw', play); q('.re', !play); q('.pa', !play || !still.matches);  if (play) { $('.bk', el).disabled = play.i === 0; $('.fw', el).disabled = play.i === play.beats.length - 1 } const [ic, tx] = play?.over ? ['replay', T.replay] : paused ? ['play', T.play] : ['pause', T.pause]; if (pa.dataset.k !== ic) { pa.dataset.k = ic; pa.innerHTML = icon(ic) + tx } };
   /* one frame of a scene change */
   function frame(now) {
     let busy = false;
@@ -235,7 +242,7 @@ function stage(el, o = {}) {
   /* everything is in place: ring what changed, then let the traffic go */
   function settle() {
     moving = false; live = true; clock = 0;
-    if (!geo) { lanesOn = []; if (play) play.need = reading(); return }
+    if (!geo) { lanesOn = []; if (play) play.need = Math.max(reading(), own ? own.ms / 1000 + 1 : 0); return }
     if (changed.length && changed.length < 4 && !still.matches) rings = changed.map(id => ({ id, t: 0 })); changed = [];
     lanesOn = play ? [] : (scene.flows || []).map(f => ({ f, born: 0, n: 0 }));
     tokens = tokens.filter(k => k.f.path.flat().every(id => geo.nodes[id])).map(k => ({ ...k, tr: trace(k.path, k.lost) }));
@@ -261,7 +268,7 @@ function stage(el, o = {}) {
   const sign = (at, s) => { if (!at) return ''; const [x, y] = at, w = s.length * 7.4 + 14, W = geo.W, cx = Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, x)); return `<g transform="translate(${cx} ${y < 30 ? y + 24 : y - 22})"><rect x="${-w / 2}" y="-11" width="${w}" height="21" rx="5" fill="var(--ink)"/><text y="4" font-size="13" font-weight="600" style="fill:var(--bg)">${esc(s)}</text></g>` };
   function tick(t) {
     raf = requestAnimationFrame(tick); let dt = Math.min(.05, (t - prevT) / 1000 || 0); prevT = t;
-    if (own?.live) paintOwn(t);
+    if (own?.live && !(innerWidth < 900 && el.getBoundingClientRect().bottom < 120)) paintOwn(t, dt);
     if (moving) return frame(t);
     if (still.matches || !live) return;
     /* a play waits while the picture is scrolled out of sight */
