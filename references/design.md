@@ -87,6 +87,7 @@ play: [{ say: 'Move it out, and it pulls harder.', with: { data: { arm: .9 } } }
   - Look at it moving. Take six or eight frames half a second apart; a still of the end state cannot show a block covering its own label.
 - `k.t` is the time in seconds, for something that truly never stops. It is 0 for readers who ask for less motion.
 - Work from `k.W` and `k.H`, never from fixed positions: a phone gives about 330 by 330, a laptop with a caption and a docked board can be as low as 170.
+- **A line starts and ends on the things it joins.** Take its ends from the blocks as drawn (a corner of the tray, the side of the server), never from the edge of the area they were given: a block shrinks to fit, and the line is left hanging in the air. Look at the narrowest and the lowest stage for gaps.
 - `data.alt` says in words what is drawn.
 
 Solids in your own picture: `k.pen({ tone })` gives the same `box`, `poly`, `line` and `text` as below, in the course's block style, and `k.iso(u, v, z)` the point on the screen. Wrap them in `<g transform="translate(x y) scale(s)">`, paint the far ones first (small `v - u`), and set names beside them with `k.say`. A floor of `a` by `b` cells is `(a + b) * .894` cells wide and half as high, so a wide, low stage holds two or three small floors side by side, not one long one.
