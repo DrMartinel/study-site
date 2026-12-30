@@ -1,6 +1,6 @@
 # study-site
 
-A [Claude Code](https://claude.com/claude-code) skill that turns a topic, a document or a codebase into an interactive course: one HTML file with short lessons, a picture that moves, questions you answer before you are told, exercises, and a review that brings back what you got wrong.
+A [Claude Code](https://claude.com/claude-code) skill that turns a topic, a document or a codebase into an interactive course: one HTML file with short lessons, a picture that moves, questions you answer before you are told, a section to read in the real source, exercises, and a review that brings back what you got wrong.
 
 Every course gets a design made for its subject. These four come from the same engine:
 
@@ -23,7 +23,7 @@ Ask in your own words, in any folder:
 - "Plan a course on linear algebra, and write the first module"
 - "Add a lesson on indexes to my Django course"
 
-Before writing anything longer than three lessons it shows you a plan and waits: what you will be able to do, which questions each lesson answers and how deep, what was read for it, and what is left out.
+Before writing anything longer than three lessons it shows you a plan and waits: what you will be able to do, which questions each lesson answers and how deep, what was read for it, what you will read yourself, and what is left out.
 
 Courses are kept in `~/study-sites/<topic>/`, so you can come back and change one later.
 

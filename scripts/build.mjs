@@ -24,7 +24,7 @@ const SYL = C.lang === 'vi' ? 1.4 : 1; // Vietnamese puts a space between syllab
 Object.assign(shapes, C.shapes);
 const words0 = existsSync(join(A, `ui.${C.lang}.js`)) ? (await import(pathToFileURL(join(A, `ui.${C.lang}.js`)))).default : {};
 const errs = [], warns = [], err = (w, m) => errs.push(`${w}: ${m}`), warn = (w, m) => warns.push(`${w}: ${m}`);
-const CH = ['example', 'yourturn', 'setup', 'problem', 'technique', 'solution', 'tradeoff', 'insight', 'recap'], KINDS = ['box', 'person', 'store', 'queue', 'note', 'slab', 'cell'], TONES = ['good', 'bad', 'warn', 'accent'], FLOW = ['main', 'ok', 'bad', 'warn', 'alt'];
+const CH = ['example', 'yourturn', 'reading', 'setup', 'problem', 'technique', 'solution', 'tradeoff', 'insight', 'recap'], KINDS = ['box', 'person', 'store', 'queue', 'note', 'slab', 'cell'], TONES = ['good', 'bad', 'warn', 'accent'], FLOW = ['main', 'ok', 'bad', 'warn', 'alt'];
 const every = C.modules.flatMap(m => m.lessons), lessons = every.filter(l => l.steps), arr = x => [].concat(x || []), L = Object.fromEntries(lessons.map(l => [l.id, l]));
 const NEED = { know: 2, explain: 5, deep: 10 }; // minutes a question takes, by how far the learner must get with it
 const READ = { full: 'read in full', part: 'read in part', no: 'not read' }, SHAPES = ['chain', 'fade', 'contrast', 'explore', 'walk'], ROLES = { place: 'Place', mechanism: 'How', compare: 'Compare', amount: 'Amount', evidence: 'Evidence', none: 'No picture' };
@@ -53,7 +53,7 @@ function picturing() {
     const list = l.steps ? l.steps.map(s => s.pic) : l.pictures, R = l.steps && !errs.length ? scenes(l.steps) : [];
     if (!list) { noList.push(l.id); continue } if (l.steps && !list.some(Boolean)) { bareSteps.push(l.id); continue }
     let placed = false; list.forEach((p, i) => {
-      const at = `${l.id}/${i + 1}`, s = l.steps?.[i]; if (!p) return warn(at, 'has no pic: { role, say }');
+      const at = `${l.id}/${i + 1}`, s = l.steps?.[i]; if (s?.read) return; if (!p) return warn(at, 'has no pic: { role, say }');
       if (!ROLES[p.role]) return err(at, `a picture's role is one of ${Object.keys(ROLES).join(', ')}`);
       if (p.role === 'none') { if (s?.play) warn(at, 'has role none, but plays something'); return }
       if (!p.say) return err(at, 'pic needs say: the sentence the learner can say after looking'); if (words(p.say) > 22 * SYL) warn(at, `the picture has to say ${words(p.say)} words; cut it to one point, or make two pictures`);
@@ -150,7 +150,7 @@ for (const l of every) if (!l.steps && !l.planned) err(l.id, 'no steps: write th
 if (!lessons.length && !planOnly) err('course', 'every lesson is only planned');
 if (!planOnly) for (const l of lessons) {
   const w = l.id; if (!/^[a-z][a-z0-9-]*$/.test(w)) err(w, 'bad lesson id'); if (!l.title || !l.summary || !l.minutes) err(w, 'needs title, summary and minutes');
-  if (l.steps.length < 5 || l.steps.length > 14) warn(w, `${l.steps.length} steps; 6 to 12 reads best`);
+  { const n = l.steps.filter(s => !s.read).length; if (n < 5 || n > 14) warn(w, `${n} steps; 6 to 12 reads best`) }
   if (!['problem', 'setup'].includes(l.steps[0].chapter)) warn(w, 'open with a problem or a setup');
   if (l.steps.at(-1).chapter !== 'recap' || !l.steps.at(-1).takeaways) err(w, 'the last step must be a recap with takeaways');
   l.steps.forEach((s, i) => { if (s.chapter === 'yourturn' && !s.predict && !s.explore) err(`${w}/${i + 1}`, 'a yourturn step needs a predict or an explore') });
@@ -160,6 +160,7 @@ if (!planOnly) for (const l of lessons) {
   const R = scenes(l.steps), B = boards(l.steps); B.forEach((b, i) => boarded(`${w}/${i + 1}`, b)); { const has = l.steps.findIndex((s, i) => B[i]); l.steps.forEach((s, i) => { if ([s, ...(s.play || [])].some(x => Array.isArray(x.board)) && (has < 0 || i < has)) err(`${w}/${i + 1}`, 'board rows with no board yet: start one with { title, rows }') }) }
   l.steps.forEach((s, i) => {
     const at = `${w}/${i + 1}`; if (!CH.includes(s.chapter)) err(at, `unknown chapter ${s.chapter}`); if (!s.title || !s.short) err(at, 'needs title and short');
+    if ((s.chapter === 'reading') !== !!s.read) err(at, 'the reading chapter and read go together'); if (s.read) (s.read.ask || []).forEach(q => question(at, q));
     if (!s.body && !s.takeaways) err(at, 'no body'); const n = words([].concat(s.body || []).join(' ')); if (n > 95 * SYL) warn(at, `${n} words; keep a step under ${95 * SYL | 0}`);
     if (s.callout && !['tip', 'warn', 'idea', 'next'].includes(s.callout.kind)) err(at, `unknown callout ${s.callout.kind}`);
     metrics(at, s.metrics, l.metrics); if (s.predict) { question(at, s.predict); if (!i) err(at, 'predict cannot be on step 1') }
@@ -200,7 +201,7 @@ function curriculum() {
   }
   // where each idea is asked about: in a lesson, or in Practice
   const asked = {}, note = (at, list, where) => known(at, list).forEach(i => (asked[i] ??= []).push(where)), tagless = at => warn(at, 'has no idea: tag it, so the answer counts toward one');
-  every.forEach((l, n) => (l.steps || []).forEach((s, i) => { if (!s.predict) return; const at = `${l.id}/${i + 1}`; s.predict.idea ? note(at, s.predict.idea, { n, bank: true }) : tagless(at); known(at, s.predict.idea).forEach(x => { if (pos[x]?.n > n) err(at, `asks about "${x}" before it is taught`) }) }));
+  every.forEach((l, n) => (l.steps || []).forEach((s, i) => [s.predict, ...(s.read?.ask || [])].filter(Boolean).forEach(q => { const at = `${l.id}/${i + 1}`; q.idea ? note(at, q.idea, { n, bank: q === s.predict }) : tagless(at); known(at, q.idea).forEach(x => { if (pos[x]?.n > n) err(at, `asks about "${x}" before it is taught`) }) })));
   for (const p of P) { const at = 'try-' + p.id, qs = p.kind === 'quiz' ? p.questions : p.kind === 'drill' ? p.round() : [p]; for (const q of qs) q.idea ? note(at, q.idea, { n: 1e9, bank: p.kind === 'quiz', practice: true }) : tagless(at) }
   if (!planOnly) for (const i of ids) { const l = every[pos[i]?.n]; if (!l?.steps) continue; const a = asked[i] || []; if (!a.some(x => x.bank)) warn(w, `no predict or quiz question asks about "${i}", so Review can never bring it back`); else if (!a.some(x => x.n > pos[i].n)) warn(w, `"${i}" is never asked again after its own lesson`) }
   const back = new Set(every.flatMap(l => arr(l.uses))); const lone = ids.filter(i => pos[i]?.n < every.length - 1 && !back.has(i) && !(asked[i] || []).some(x => x.practice) && !ids.some(j => arr(I[j].needs).includes(i) && pos[j]?.n > pos[i].n)); if (lone.length) warn(w, `never used again in a later lesson: ${lone.join(', ')}`);
@@ -213,14 +214,14 @@ function curriculum() {
   }
   const cap = P.find(p => p.id === K.capstone); if (cap && arr(cap.idea).length < 3) warn(w, 'the capstone should need three ideas or more'); if (!cap && !K.capstone?.planned && !planOnly) warn(w, 'no capstone exercise');
   for (const l of lessons) { const t = words(l.steps.map(s => [].concat(s.body || [], s.takeaways || [], s.callout?.text || '', s.predict ? [s.predict.q, ...s.predict.options, s.predict.why] : []).join(' ')).join(' ')), m = t / (160 * SYL) + l.steps.reduce((a, s) => a + .35 + (s.predict ? .5 : 0) + (s.explore ? 1 : 0) + (s.takeaways ? 1.5 : 0), 0); if (l.minutes < m * .6 || l.minutes > m * 1.7) warn(l.id, `says ${l.minutes} minutes, looks like ${Math.round(m)}`) }
-  picturing(); const { S, V } = groundwork(K, I, ids, P);
+  picturing(); const { S, V } = groundwork(K, I, ids, P); reading(S);
   if (planOnly) {
     if (out && !errs.length) { writeFileSync(out, planPage(K, I, S, V)); console.log(`wrote ${abs(out)}\n`) }
     console.log(`For: ${K.learner}\n\nAt the end they can:`); O.forEach(o => console.log(`  - ${o.text}   [${arr(o.evidence).join(', ') || 'no evidence yet'}]`));
-    C.modules.forEach(m => { console.log(`\n${m.title}`); m.lessons.forEach(l => { console.log(`  ${l.title} (${l.minutes} min${l.steps ? '' : ', planned'})${arr(l.uses).length ? '   uses ' + arr(l.uses).join(', ') : ''}`); arr(l.teaches).filter(i => I[i]).forEach(i => console.log(`    + ${I[i].name}${arr(I[i].needs).length ? `   needs ${arr(I[i].needs).join(', ')}` : ''}${I[i].wrong ? `\n        not: ${I[i].wrong}` : ''}`)) }) });
+    C.modules.forEach(m => { console.log(`\n${m.title}`); m.lessons.forEach(l => { const r = readOf(l); console.log(`  ${l.title} (${l.minutes} min${r.minutes ? ` + ${r.minutes} reading` : ''}${l.steps ? '' : ', planned'})${arr(l.uses).length ? '   uses ' + arr(l.uses).join(', ') : ''}`); arr(l.teaches).filter(i => I[i]).forEach(i => console.log(`    + ${I[i].name}${arr(I[i].needs).length ? `   needs ${arr(I[i].needs).join(', ')}` : ''}${I[i].wrong ? `\n        not: ${I[i].wrong}` : ''}`)); if (r.part) console.log(`    read: ${r.part}, ${arr(r.from).map(k => S[k]?.name || k).join(' and ')}`); else if (r.none) console.log(`    read nothing: ${r.none}`) }) });
     if (V.length) { console.log('\nWhat it must answer:'); V.forEach(v => console.log(`  - ${v.ask}   [${v.depth}: ${arr(v.at).join(', ') || 'nowhere'}]`)) }
     if (Object.keys(S).length) { console.log('\nSources:'); Object.values(S).forEach(x => console.log(`  - ${x.name}: ${READ[x.read] || x.read}${x.note ? `, ${x.note}` : ''}`)) }
-    console.log(`\n${every.reduce((n, l) => n + l.minutes, 0)} minutes of lessons, ${ids.length} ideas, ${every.length} lessons (${lessons.length} written)\n`);
+    console.log(`\n${every.reduce((n, l) => n + l.minutes, 0)} minutes of lessons, ${every.reduce((n, l) => n + (readOf(l).minutes || 0), 0)} of reading, ${ids.length} ideas, ${every.length} lessons (${lessons.length} written)\n`);
   }
 }
 // what the plan rests on: the questions it must answer, how deep, and what was read for it
@@ -240,7 +241,7 @@ function groundwork(K, I, ids, P) {
   if (planOnly && V.length) { const idle = every.filter(l => !home[l.id]); if (idle.length) warn(w, `lessons that answer nothing in covers, are they needed? ${idle.map(l => l.id).join(', ')}`) }
   for (const [k, x] of Object.entries(S)) {
     if (!x.name || !(x.read in READ)) err(w, `source ${k} needs name and read (${Object.keys(READ).join(', ')})`); if (x.read !== 'full' && !x.note) err(w, `source ${k}: say in note ${x.read === 'part' ? 'which part you read' : 'why it was not read'}`);
-    if (planOnly && x.read !== 'no' && !ids.some(i => arr(I[i].from).includes(k))) warn(w, `source ${k} was read, but no idea comes from it`);
+    if (planOnly && x.read !== 'no' && !ids.some(i => arr(I[i].from).includes(k)) && !every.some(l => arr(readOf(l).from).includes(k))) warn(w, `source ${k} was read, but no idea comes from it`);
   }
   for (const i of ids) { for (const k of arr(I[i].from)) if (!S[k]) err(w, `idea ${i} comes from "${k}", which is not under sources`); else if (S[k].read === 'no') err(w, `idea ${i} rests on "${k}", which nobody read`); if (planOnly && Object.keys(S).length && !arr(I[i].from).length) warn(w, `idea ${i} has no source (from)`) }
   if (planOnly && big) { const bare = every.filter(l => !l.steps && !['shape', 'case', 'breaks'].every(k => l.plan?.[k])); if (bare.length) warn(w, `no plan: { shape, case, breaks } yet: ${bare.map(l => l.id).join(', ')}`) }
@@ -248,17 +249,32 @@ function groundwork(K, I, ids, P) {
   for (const x of K.left || []) if (!x.what || !x.why) err(w, 'left needs what and why');
   return { S, V };
 }
+// what the learner reads in the source: planned on the lesson (reading), then on its step (read)
+function readOf(l) { return l.steps?.find(s => s.read)?.read || l.reading || {} }
+function reading(S) {
+  const inUse = every.some(l => l.reading || readOf(l).from), silent = [];
+  for (const l of every) {
+    const r = readOf(l), n = (l.steps || []).findIndex(s => s.read), at = n < 0 ? l.id : `${l.id}/${n + 1}`; if (r.none) { if (words(r.none) < 4) err(at, 'reading: { none } needs the reason'); continue }
+    if (!r.from) { if (Object.keys(r).length) err(at, 'a reading needs from: a source, or a list of them'); else silent.push(l.id); continue }
+    for (const k of arr(r.from)) { const x = S[k]; if (!x) { err(at, `reading from "${k}", which is not under sources`); continue } if (!/^https?:\/\//.test(x.url || '')) err(at, `source ${k} needs a url the learner can open`); if (x.read === 'no') err(at, `sends the learner to "${x.name}", which you have not read`); else if (x.read === 'part' && !r.checked) warn(at, `sends the learner to "${x.name}", of which you read only ${x.note || 'a part'}. Read this part, then say checked: true`) }
+    if (!r.part) err(at, 'a reading names its part: the heading to start at and where to stop'); if (!(r.minutes > 0)) err(at, 'a reading needs minutes'); else if (r.minutes > 15) warn(at, `${r.minutes} minutes in the source; choose the section that matters, or make it two readings`);
+    if (n < 0) { for (const k of ['leaves', 'hard', 'check']) if (planOnly && !r[k]) warn(at, `reading: say in ${k} ${{ leaves: 'what the lesson leaves for the source to tell', hard: 'where most people get stuck in it', check: 'the question only this reading can answer' }[k]}`); continue }
+    if (l.steps.filter(s => s.read).length > 1) err(l.id, 'one reading a lesson'); if (n === l.steps.length - 1) err(at, 'the recap comes after the reading'); if (!l.steps.slice(0, n).some(s => s.predict)) warn(at, 'nothing before the reading asks the learner to guess: they will read without a question in mind');
+    if (!(r.look?.length >= 2 && r.look.length <= 4)) err(at, 'read.look: 2 to 4 things to look for'); if (!(r.ask?.length >= 2 && r.ask.length <= 4)) err(at, 'read.ask: 2 to 4 questions, answered with the page closed'); for (const x of r.stuck || []) if (!x.at || !x.help) err(at, 'read.stuck: [{ at, help }]'); if (!r.stuck?.length) warn(at, 'no stuck: which paragraph will stop them, and what other picture or example would help?');
+  }
+  if (silent.length && (inUse || planOnly && every.length > 3)) warn('plan', `lessons with nothing to read in a source, and no reason why (reading: { none: '…' }): ${silent.join(', ')}`);
+}
 function planPage(K, I, S, V) {
   const t = x => plain(x ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' '), title = id => every.find(l => l.id === id)?.title || (C.practice || []).find(p => p.id === id)?.title || id, out = [`# Plan: ${t(C.title)}`, `**For:** ${t(K.learner)}`];
   const part = (h, rows) => rows.length && out.push(`## ${h}`, rows.join('\n'));
   part('At the end you can', (K.outcomes || []).map(o => `- ${t(o.text)}`).concat(K.capstone ? `\nThe last test: ${t(K.capstone.planned || title(K.capstone))}` : []));
-  C.modules.forEach((m, i) => part(`${i + 1}. ${t(m.title)}`, m.lessons.map(l => `- **${t(l.title)}** (${l.minutes} min). ${t(l.summary)}` + [['Case', l.plan?.case], ['Goes wrong', l.plan?.breaks], ['You will know', arr(l.teaches).filter(i => I[i]).map(i => I[i].name).join('; ')]].filter(x => x[1]).map(([k, v]) => `\n  - ${k}: ${t(v)}`).join('') + ((p => p.length ? '\n  - Pictures:' + p.map(x => `\n    1. *${ROLES[x.role] || x.role}*${x.say ? `: ${t(x.say)}` : ''}${x.shows ? ` (${t(x.shows)})` : ''}`).join('') : '')((l.steps ? l.steps.map(s => s.pic) : l.pictures || []).filter(Boolean))))));
+  C.modules.forEach((m, i) => part(`${i + 1}. ${t(m.title)}`, m.lessons.map(l => `- **${t(l.title)}** (${l.minutes} min${readOf(l).minutes ? ` + ${readOf(l).minutes} reading` : ''}). ${t(l.summary)}` + [['Case', l.plan?.case], ['Goes wrong', l.plan?.breaks], ['You will know', arr(l.teaches).filter(i => I[i]).map(i => I[i].name).join('; ')], ['You read', readOf(l).part && `${readOf(l).part}, ${arr(readOf(l).from).map(k => S[k]?.name || k).join(' and ')}${readOf(l).leaves ? `. It tells what the lesson leaves out: ${readOf(l).leaves}` : ''}`], ['Nothing to read', readOf(l).none]].filter(x => x[1]).map(([k, v]) => `\n  - ${k}: ${t(v)}`).join('') + ((p => p.length ? '\n  - Pictures:' + p.map(x => `\n    1. *${ROLES[x.role] || x.role}*${x.say ? `: ${t(x.say)}` : ''}${x.shows ? ` (${t(x.shows)})` : ''}`).join('') : '')((l.steps ? l.steps.map(s => s.pic) : l.pictures || []).filter(Boolean))))));
   part('What things look like', Object.entries(C.design?.cast || {}).map(([k, v]) => `- **${t(k)}**: ${t(v)}`));
   part('What it answers', V.length ? ['| Question | Depth | Where |', '|---|---|---|', ...V.map(v => `| ${t(v.ask)} | ${v.depth} | ${arr(v.at).map(x => t(title(x.split('/')[0]))).filter((x, i, a) => a.indexOf(x) === i).join(', ')} |`)] : []);
   part('Left out', (K.left || []).map(x => `- ${t(x.what)}: ${t(x.why)}`));
   part('Sources', Object.values(S).map(x => `- ${x.url ? `[${t(x.name)}](${x.url})` : t(x.name)}: ${READ[x.read]}${x.note ? `, ${t(x.note)}` : ''}`));
   part('Look', C.design?.why ? [t(C.design.why)] : []);
-  out.push(`${every.length} lessons, ${every.reduce((n, l) => n + l.minutes, 0)} minutes.`); return out.join('\n\n') + '\n';
+  out.push(`${every.length} lessons, ${every.reduce((n, l) => n + l.minutes, 0)} minutes, and ${every.reduce((n, l) => n + (readOf(l).minutes || 0), 0)} minutes of reading in the sources.`); return out.join('\n\n') + '\n';
 }
 if (DS.pace != null && !(DS.pace >= 400 && DS.pace <= 4000)) err('design', 'pace is how long a picture glides, 400 to 4000 ms');
 const roleOf = {}; for (const l of lessons) if (!errs.length) scenes(l.steps).forEach((sc, i) => { if (sc?.draw && l.steps[i].pic) (roleOf[sc.draw] ??= new Set()).add(l.steps[i].pic.role) });

@@ -35,6 +35,7 @@ Rules the engine keeps. Hold to them when you change `assets/`.
 - **Keyboard and screen reader.** Arrows change step, R replays, Space pauses, Ctrl K searches. Focus moves to the content on a new page and each step is announced.
 - **Every state has an address** (`#lesson-3`, `#try-id`, `#plan`), so Back works.
 - **Lists only list.** Details sit one click in.
+- **A reading is work, not a link.** The step holds three states: read (the page to open is the one filled button), asked (one question at a time, the text gone), done (Next). It can be put off with one quiet link, and then waits on the Plan page. It never holds back an idea's progress until it has been tried.
 - Calm over playful: adult learners read here for an hour. No mascots, streaks, confetti or points.
 
 A new choice for every course goes in `DESIGN` in `assets/themes.js` with a default that leaves old courses as they were. A new block goes in `assets/shapes.js`. A new kind of scene needs four places: `resolve` in `geo.js` (carry it from step to step), `fillSlot` or `body` in `engine.js` (draw it), a check in `build.mjs`, a line in `schema.md`.

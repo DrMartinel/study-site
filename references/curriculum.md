@@ -86,9 +86,38 @@ pictures: [
 ]
 ```
 
-## 6. Attack the plan
+## 6. What will they read themselves?
 
-`node build.mjs course.js --plan` prints the plan and checks it. It finds: questions without a lesson, crammed lessons, ideas that rest on something nobody read, an idea taught before what it needs, circles, ideas nobody teaches or asks about, ideas never met again, outcomes with no evidence.
+You have read the sources; so far the learner has only read you. That is not enough for anyone who will be asked about them, and a good lesson makes it worse: it feels as if the reading were done. So most lessons send the learner to one section of a source, and test what only that section says.
+
+Three phases, and they are the shape of the lesson:
+
+1. **Before**: the lesson opens the problem, names the terms and makes them guess (`predict`). Not a summary of the text: a summary takes away the reason to read it.
+2. **During**: one named section, with what to look for, and help ready for the paragraph where people get stuck: another picture, a tiny example.
+3. **After**: the page closed, two or three questions that the lesson alone cannot answer. At least one is a case or a fault to which they apply it.
+
+Plan it on the lesson, in `reading`:
+
+```js
+reading: { from: 'dynamo',                       // a source, or a list of two short ones
+  part: 'Section 4.5, “Sloppy quorum”', minutes: 6,
+  leaves: 'what happens to a write when its home is down',   // what the lesson leaves out on purpose
+  hard: '“sloppy”: a strict majority is not needed',         // where most people stop
+  check: 'Two of three homes are down. Is the write refused?' }
+reading: { none: 'The work here is to run it, and no page shows your output.' }
+```
+
+- **Leave something out.** If the questions can be answered from the lesson, the reading is decoration. Good things to leave: the exceptions, the author's reasons, the second pattern, what the author admits.
+- **A section, not a page.** 3 to 12 minutes, at about 170 words a minute for a hard text in a second language. Longer: split it over two lessons, as two halves of one article.
+- **Only what you have read yourself**, that very section, from top to bottom, on the day you write the questions. A source marked `part` needs `checked: true` as your word that this section was in it.
+- **Not everywhere.** A lesson whose source is weak, or whose work is to run or calculate something, gets `none` and the reason. A weak text costs more than it gives.
+- Sources that the material itself puts under "start reading" come first.
+- The minutes count: say the total, lessons and reading apart, when you show the plan.
+- **Link, never copy.** The course says where to read and what to look for. The text stays where it is.
+
+## 7. Attack the plan
+
+`node build.mjs course.js --plan` prints the plan and checks it. It finds: questions without a lesson, crammed lessons, ideas that rest on something nobody read, an idea taught before what it needs, circles, ideas nobody teaches or asks about, ideas never met again, outcomes with no evidence, lessons that send nobody to a source and do not say why, and readings from something you have not read.
 
 It cannot tell whether the plan is any good, so read it as its harshest user would. Fix what you find, then read it again.
 
@@ -98,11 +127,12 @@ It cannot tell whether the plan is any good, so read it as its harshest user wou
 - Could someone pass the capstone without having learned anything here? Could they learn everything here and still fail it?
 - Read the lesson titles in order. Do they tell a story to someone who knows nothing?
 - For each lesson: what would be lost if it were gone?
+- For each reading: could someone pass its questions from the lesson alone? Then leave more out, or drop the reading.
 - Read only the picture sentences of a lesson, in order. Do they carry its argument alone? Do the parts stand still before anything moves?
 
-## 7. Agree on it
+## 8. Agree on it
 
-`node build.mjs course.js --plan plan.md` also writes the plan as a page. Give them that, and in the chat no more than a screen: what they will be able to do, modules and lessons in order, how deep, what the main things will look like, what is left out, what you could not read, and the one or two choices they are most likely to want otherwise. Then wait. Changing this costs them a sentence now and an evening later.
+`node build.mjs course.js --plan plan.md` also writes the plan as a page. Give them that, and in the chat no more than a screen: what they will be able to do, modules and lessons in order, how deep, what they will read themselves and how long it takes, what the main things will look like, what is left out, what you could not read, and the one or two choices they are most likely to want otherwise. Then wait. Changing this costs them a sentence now and an evening later.
 
 Skip the wait only for three lessons or fewer, or when they told you to just build it. Then say what you assumed.
 
@@ -124,7 +154,7 @@ Skip the wait only for three lessons or fewer, or when they told you to just bui
 | A month or more | 4 to 6 modules, 12 to 25 lessons | the first module |
 | Material that fixes the contents | as many lessons as `covers` needs: 15 questions, three of them deep, took 18 lessons and 3 hours | all of it, hardest lesson first |
 
-Beyond what you write now, put in lessons with `planned: true`: no steps, but title, summary, minutes, `teaches`, `uses`, `plan`, `pictures`. The page shows them on the map, so the learner sees the road, and the checks hold for the whole plan. Write them after hearing how the first module went.
+Beyond what you write now, put in lessons with `planned: true`: no steps, but title, summary, minutes, `teaches`, `uses`, `plan`, `pictures`, `reading`. The page shows them on the map, so the learner sees the road, and the checks hold for the whole plan. Write them after hearing how the first module went.
 
 For more than six lessons, write the hardest one first, build it and look at it. If it came out thinner or longer than planned, change the plan, not only that lesson.
 
@@ -151,6 +181,6 @@ curriculum: {
 }
 ```
 
-On each lesson: `teaches: ['cache']`, `uses: ['bottleneck']`, `plan: { shape: 'chain', case: '…', breaks: '…' }`, `pictures: [{ role, say }]`; once written, `pic: { role, say }` on each step instead. On every `predict`, quiz question, drill question and exercise: `idea: 'cache'`, or a list. The page uses ideas to show progress, and to say what a lesson builds on.
+On each lesson: `teaches: ['cache']`, `uses: ['bottleneck']`, `plan: { shape: 'chain', case: '…', breaks: '…' }`, `pictures: [{ role, say }]`, `reading: { from, part, minutes, leaves, hard, check }`; once written, `pic: { role, say }` on each step and a step with `read` instead (`reading: { none }` stays). On every `predict`, quiz question, drill question and exercise: `idea: 'cache'`, or a list. The page uses ideas to show progress, and to say what a lesson builds on.
 
-`sources`, `covers`, `plan` and `pictures` may be left out for three lessons or fewer; `pic` on the steps may not. All of `course.js` is readable inside the finished page, so keep private names and remarks out of the plan.
+`sources`, `covers`, `plan`, `pictures` and `reading` may be left out for three lessons or fewer; `pic` on the steps may not. All of `course.js` is readable inside the finished page, so keep private names and remarks out of the plan.

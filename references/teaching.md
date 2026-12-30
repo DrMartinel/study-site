@@ -62,6 +62,16 @@ Choose the lightest thing that shows the idea:
 - 3 to 7 moments, under about 30 seconds in all. The body text must still make sense to someone who never pressed Play.
 - Label the dot when what it carries matters ("customer 3?"), not when every dot is alike.
 
+## The reading
+
+The step before the recap, in most lessons (`curriculum.md`, section 6; `schema.md`, Reading).
+
+- `body` gives a reason to open the page: the objection it answers, the number behind the claim, the author who admits something. Not what it says.
+- `look` holds questions, not topics. "Why is replacing the lost server the weaker plan, even if it works?" makes them read; "static stability" does not.
+- `stuck`: read the section as someone who knows only this lesson, and note where you had to read twice. Explain that with something from daily life or with three numbers, never with the same words again.
+- `ask`: one question on what the text says that the lesson did not, one that applies it to a new case or a fault. Never ask for a word or a date. Try each on the lesson alone: if it can be answered, change it.
+- `why` tells what the page says, in your own words, so that somebody who put the reading off still learns it.
+
 ## Questions
 
 - Ask for a consequence or a choice, not a word. "What load does it see?" beats "What is a retry storm?"

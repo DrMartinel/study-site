@@ -23,6 +23,7 @@ export default {
   teaches: ['cache'], uses: ['bottleneck'],    // idea ids; planned: true in place of steps for later lessons
   plan: { shape, case, breaks },               // the sketch made before the steps; see curriculum.md
   pictures: [{ role, say, shows }],            // the same for its pictures, until the steps carry pic
+  reading: { from, part, minutes, leaves, hard, check },   // the same for its reading, until a step carries read; or { none: 'why' }, which stays
   goals: [{ text, step: 3 }],
   metrics: { t: 'Page time', d: 'Database' },  // figures above the picture: key → label
   legend: { main: 'request', ok: 'reply' },    // what each flow colour means here
@@ -34,7 +35,7 @@ export default {
 | Field | |
 |---|---|
 | `short` | 1 to 3 words, for the Next button |
-| `chapter` | `setup problem technique solution tradeoff insight example yourturn recap`; `yourturn` needs a `predict` or `explore` |
+| `chapter` | `setup problem technique solution tradeoff insight example yourturn reading recap`; `yourturn` needs a `predict` or `explore`, `reading` needs `read` |
 | `title`, `body` | `body` is a string or a list of paragraphs |
 | `metrics` | `{ t: '40 ms', d: ['97%', 'bad'] }`, tone `good`, `warn` or `bad` |
 | `pic` | `{ role, say }`: what its picture is for, `place mechanism compare amount evidence none`, and the sentence it must give: see pictures.md. `none` dims the picture |
@@ -46,7 +47,25 @@ export default {
 | `changes` | `['+ Cache', '~ Reads 1,000 → 200']`, optional |
 | `predict` | `{ idea, q, options: […], answer: index, why }`, never on step 1. Options are shuffled |
 | `explore` | `{ inputs: [{ id, label, min, max, step, value, unit, show? }], run: v => ({ metrics, scene }) }` |
+| `read` | `{ from, part, minutes, look, stuck, ask }`: a section of a source the learner reads, below |
 | `takeaways` | list, on the last step (`recap`), hidden until the learner has tried |
+
+## Reading
+
+One step a lesson, after a `predict` and before the recap. It takes no scene and no `pic`: the last picture stays, dimmed.
+
+```js
+{ short: 'Read it', chapter: 'reading', title: 'Now the source itself',
+  body: ['Why this page, and what it says that the lesson did not.'],
+  read: { from: 'dynamo',                                  // from curriculum.sources, which needs its url; or a list
+    part: 'Section 4.5, “Sloppy quorum”', minutes: 6,      // where to start and stop. The minutes are shown beside the lesson's own
+    look: ['What counts as a home?', '…'],                 // 2 to 4 questions to read with
+    stuck: [{ at: 'the word or paragraph', help: 'another picture, or a tiny example' }],
+    ask: [{ idea, q, options, answer, why }],              // 2 to 4, asked one by one with the page closed; they come back in Review
+    checked: true } }                                      // you have read this part yourself; needed if the source is only read in part
+```
+
+The learner can put it off. The Plan page lists all readings, done and to do.
 
 ## Scene
 

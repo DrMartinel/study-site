@@ -95,7 +95,14 @@ async function main() { try {
 
   // every address, and every wrong turn in the exercises, at desktop and phone width
   const walk = async (t, list) => { for (const h of list) {
-    await t.open(h); if (await t.run(skip)) await wait(40); (await t.run(health)).forEach(x => flaw(`${h} at ${t.w}px`, x)); if (!h.startsWith('#try-')) continue;
+    await t.open(h); if (await t.run(skip)) await wait(40); (await t.run(health)).forEach(x => flaw(`${h} at ${t.w}px`, x));
+    // a reading: every hint open, then its questions to the end
+    if (await t.run(() => { const b = document.querySelector('.hr'); document.querySelectorAll('.hd').forEach(d => { d.open = true }); return !!b })) {
+      await wait(40); (await t.run(health)).forEach(x => flaw(`${h} hints at ${t.w}px`, x)); await t.run(() => document.querySelector('.hr').click());
+      for (let i = 0; i < 6; i++) { await t.run(() => document.querySelector('.pq .opts button')?.click()); await wait(40); (await t.run(health)).forEach(x => flaw(`${h} question ${i + 1} at ${t.w}px`, x)); if (!await t.run(() => { const b = document.querySelector('.pq .more'); b?.click(); return !!b })) break }
+      if (!await t.run(() => !!document.querySelector('.next .go'))) flaw(`${h} at ${t.w}px`, 'the reading ends without a way on');
+    }
+    if (!h.startsWith('#try-')) continue;
     const n = await t.run(() => document.querySelectorAll('[data-k]').length); for (let i = 0; i < n; i++) { await t.run(i => document.querySelectorAll('[data-k]')[i]?.dispatchEvent(new MouseEvent('click', { bubbles: true })), i); await wait(50); (await t.run(health)).forEach(x => flaw(`${h} choice ${i + 1} at ${t.w}px`, x)) }
     for (let i = 0; i < 30 && await t.run(() => { const o = document.querySelector('.opts button:not([disabled])'); o?.click(); const g = document.querySelector('.b .go'); if (o && g) g.click(); return !!(o && g) }); i++) await wait(20);
     await t.open(h);
