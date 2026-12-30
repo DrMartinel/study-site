@@ -151,7 +151,7 @@ All take `id, kind, title, blurb, minutes`, and `idea` (an id or a list; on each
 - `spot`: the same with `targets` in place of `options`, keyed by node id, without `text`. The learner clicks the picture.
 - `quiz`: `questions: [{ idea, q, options, answer, why, see }]`
 - `essay`: `ask, parts: [{ title, points: ['…'], see }]`. The learner writes from memory, then ticks the points they really wrote; the page lists what is missing and brings the essay back in Review. For exams answered in prose. Keep the parts in one object at the top of `course.js` and build the cheatsheet from it too, so the two never differ (`DE` in `examples/exam-vi.js`).
-- `drill`: `rule, handy: […], factor: 1.3, round: () => [{ idea, q, unit, answer, working, factor? }]`. `factor` 1.3 accepts answers within 30%.
+- `drill`: `rule, handy: […], factor: 1.3, round: () => [{ idea, q, unit, answer, working, factor? }]`. `factor` 1.3 accepts answers within 30%. Learners may type `0.45` or `0,45`; answers are shown the way `lang` writes numbers, so write `working` that way too.
 
 ## Cheatsheet
 

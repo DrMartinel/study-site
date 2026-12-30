@@ -49,12 +49,26 @@ let stop = () => { }; const frame0 = frame;
 const lerp = (a, b, k) => a + (b - a) * k, unit = k => Math.max(0, Math.min(1, k)), soft = k => k < .5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2, land = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const PACE = { out: 240, move: 560, in: 420, gap: 90, draw: 380 };
 /* a figure counts from its old value to the new one when only the number differs */
-const num = s => /^([^\d-]*)(-?\d[\d,]*(?:\.\d+)?)([^]*)$/.exec(String(s));
+const num = s => /^([^\d-]*)(-?\d+(?:[.,]\d+)*)([^]*)$/.exec(String(s));
+/* numbers as the course's language writes them: 0.45 and 1,200 in English, 0,45 and 1.200 in Vietnamese. A lone mark is read as a decimal mark, unless it sits where that language groups thousands */
+const LANG = C.lang || 'en', MARK = (1.5).toLocaleString(LANG).replace(/\d/g, ''), local = (n, o) => n.toLocaleString(LANG, o);
+function digits(s) {
+  const marks = s.match(/[.,]/g) || [], last = marks.at(-1), three = t => /^-?[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(t), strip = t => t.replace(/[.,]/g, ''), whole = () => ({ v: +strip(s), d: 0, group: last });
+  if (!last) return { v: +s, d: 0 };
+  if (marks.length > 1 && marks.every(m => m === last)) return three(s) ? whole() : { v: NaN };
+  if (marks.length === 1 && last !== MARK && three(s)) return whole();
+  const i = s.lastIndexOf(last), head = s.slice(0, i);
+  if (marks.length > 1 && !(three(head) && marks.slice(0, -1).every(m => m !== last))) return { v: NaN };
+  return { v: +`${strip(head)}.${s.slice(i + 1)}`, d: s.length - i - 1, mark: last, group: marks.length > 1 ? marks[0] : '' };
+}
+const typed = s => parseFloat(s.trim().replace('−', '-').replace(/\d+(?:[.,]\d+)*|[.,]\d+/, t => /^[.,]/.test(t) ? '0.' + t.slice(1) : digits(t).v));
 function count(el, to, ms) {
   const from = el.dataset.v, a = num(from ?? ''), b = num(to), end = () => { el.innerHTML = to }; el.dataset.v = to;
   if (!ms || still.matches || !a || !b || a[1] !== b[1] || a[3] !== b[3] || a[2] === b[2]) return end();
-  const x = +a[2].replace(/,/g, ''), y = +b[2].replace(/,/g, ''), d = Math.max(...[a, b].map(m => (m[2].split('.')[1] || '').length)), t0 = performance.now();
-  const go = t => { if (el.dataset.v !== String(to)) return; const k = unit((t - t0) / ms); if (k >= 1) return end(); const v = lerp(x, y, 1 - (1 - k) ** 3); el.innerHTML = b[1] + (b[2].includes(',') || a[2].includes(',') ? v.toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: d }) : v.toFixed(d)) + b[3]; requestAnimationFrame(go) };
+  const p = digits(a[2]), q = digits(b[2]), d = Math.max(p.d, q.d), mark = q.mark || p.mark || MARK, group = p.group || q.group ? (mark === ',' ? '.' : ',') : '', t0 = performance.now();
+  if (isNaN(p.v) || isNaN(q.v)) return end();
+  const show = v => { const [w, f] = v.toFixed(d).split('.'); return (group ? w.replace(/\B(?=(\d{3})+$)/g, group) : w) + (f ? mark + f : '') };
+  const go = t => { if (el.dataset.v !== String(to)) return; const k = unit((t - t0) / ms); if (k >= 1) return end(); el.innerHTML = b[1] + show(lerp(p.v, q.v, 1 - (1 - k) ** 3)) + b[3]; requestAnimationFrame(go) };
   requestAnimationFrame(go);
 }
 /* the three ways a block can look: pastel solids; paper with one hatched side; line drawings */
@@ -304,7 +318,7 @@ function stage(el, o = {}) {
   vw.onclick = () => { ordered = !ordered; overlay() };
   function line(d, quick) {
     const W = draws.clientWidth || 640, H = innerWidth < 900 ? 320 : Math.max(150, Math.min(520, draws.clientHeight - parseFloat(getComputedStyle(slot).paddingTop) - 12)), L = 54, R = 18, head = d.title ? wrap(d.title, (W - 72) / 8.6 | 0) : [], U = 34 + head.length * 24, B = 48, all = d.series.flatMap(s => s.points), X = Math.max(...all.map(p => p[0])), X0 = Math.min(...all.map(p => p[0])), Y = d.yMax || Math.max(...all.map(p => p[1]));
-    const x = v => L + (v - X0) / (X - X0) * (W - L - R), y = v => H - B - Math.min(v, Y) / Y * (H - U - B), t = (a, b, s, more = '') => `<text x="${a}" y="${b}" font-size="13" ${more}>${s}</text>`, fx = d.fx || (v => +v.toFixed(2)), fy = d.fy || fx;
+    const x = v => L + (v - X0) / (X - X0) * (W - L - R), y = v => H - B - Math.min(v, Y) / Y * (H - U - B), t = (a, b, s, more = '') => `<text x="${a}" y="${b}" font-size="13" ${more}>${s}</text>`, fx = d.fx || (v => local(v, { maximumFractionDigits: 2, useGrouping: false })), fy = d.fy || fx;
     return `<svg class="${quick ? '' : 'fresh'}" role="img" aria-label="${esc(plain(d.title || ''))}" viewBox="0 0 ${W} ${H}" style="height:${H}px">${[0, .5, 1].map(k => `<line x1="${L}" x2="${W - R}" y1="${y(Y * k)}" y2="${y(Y * k)}" stroke="var(--rule)"/>${t(L - 8, y(Y * k) + 4, fy(Y * k), 'style="text-anchor:end"')}`).join('')}${[0, .5, 1].map(k => t(x(X0 + (X - X0) * k), H - B + 20, fx(X0 + (X - X0) * k), k === 1 ? 'style="text-anchor:end"' : '')).join('')}${t((L + W - R) / 2, H - 8, esc(d.x || ''))}${head.map((s, i) => `<text x="${L}" y="${18 + i * 20}" font-size="14" font-weight="700" style="text-anchor:start">${esc(s)}</text>`).join('')}${t(L, 18 + head.length * 24, esc(d.y || ''), 'style="text-anchor:start"')}${d.series.map(s => { const c = s.tone ? tone(s.tone) : 'var(--main)', e = s.points[Math.floor(s.points.length * (s.at ?? .75))]; return `<polyline pathLength="1" points="${s.points.map(p => x(p[0]) + ',' + y(p[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>${t(x(e[0]) - 8, y(e[1]) - 12, esc(s.label || ''), `font-weight="800" style="fill:${c};text-anchor:end"`)}` }).join('')}${d.mark ? `<circle cx="${x(d.mark[0])}" cy="${y(d.mark[1])}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/>` : ''}</svg>`;
   }
   const ro = new ResizeObserver(() => { const l = (scene.line || scene.draw || scene.seq || scene.time) && draws.clientWidth, a = l || box.clientWidth, b = l ? draws.clientHeight : box.clientHeight; if (l ? Math.abs(a - w0) > 2 || Math.abs(b - h0) > 2 : svg && (Math.abs(a - w0) > 2 || (innerWidth >= 640 && Math.abs(b - h0) > 2))) { if (l) { w0 = a; h0 = b } draw(scene, { quick: true }) } }); ro.observe(draws);
@@ -400,7 +414,7 @@ function learn(l, i) {
     if (s.explore) {
       const ex = $('.ex', txt), v = Object.fromEntries(s.explore.inputs.map(x => [x.id, x.value]));
       ex.innerHTML = s.explore.inputs.map(x => `<label class="sl"><span><span>${x.label}</span><b data-o="${x.id}"></b></span><input id="x-${x.id}" type="range" min="${x.min}" max="${x.max}" step="${x.step || 1}" value="${x.value}"></label>`).join('');
-      const run = quick => { for (const x of s.explore.inputs) $(`[data-o="${x.id}"]`, ex).textContent = (x.show || (n => n.toLocaleString() + (x.unit || '')))(v[x.id]); const r = s.explore.run(v); view.st.show(resolve(r.scene, view.sc[i]), r.metrics || s.metrics, { quick, board: merge(view.bd[i] && { ...view.bd[i], fresh: [] }, r.board) }) };
+      const run = quick => { for (const x of s.explore.inputs) $(`[data-o="${x.id}"]`, ex).textContent = (x.show || (n => local(n) + (x.unit || '')))(v[x.id]); const r = s.explore.run(v); view.st.show(resolve(r.scene, view.sc[i]), r.metrics || s.metrics, { quick, board: merge(view.bd[i] && { ...view.bd[i], fresh: [] }, r.board) }) };
       ex.oninput = e => { v[e.target.id.slice(2)] = +e.target.value; run(true) }; run();
     }
     if (s.takeaways) {
@@ -445,7 +459,7 @@ function exercise(p) {
     const round = () => {
       const qs = p.round(); let left = qs.length;
       app.innerHTML = `${head}<p>${p.rule || ''}</p>${p.handy ? note('tip', T.sheet, `<p>${p.handy.join('<br>')}</p>`) : ''}${qs.map((q, i) => `<form class="card" style="margin:14px 0"><label for="d${i}">${q.q}</label><div class="row" style="margin-top:10px"><input id="d${i}" inputmode="decimal" autocomplete="off" style="width:150px"><span>${q.unit || ''}</span><button>${T.check}</button></div><div aria-live="polite"></div></form>`).join('')}<button class="go" id="again">${T.again}</button>`;
-      app.querySelectorAll('form').forEach((f, i) => f.onsubmit = e => { e.preventDefault(); const q = qs[i], v = parseFloat($('input', f).value.replace(/,/g, '')); if (isNaN(v)) { f.lastElementChild.innerHTML = `<p class="bad" style="margin:8px 0 0">${T.number}</p>`; return $('input', f).focus() } const k = q.factor || p.factor || 1.05, ok = q.answer === 0 ? v === 0 : v / q.answer <= k && v / q.answer >= 1 / k; f.lastElementChild.innerHTML = note(ok ? 'right' : 'wrong', `${ok ? T.right : T.wrong} ${(+q.answer.toPrecision(3)).toLocaleString()} ${q.unit || ''}`, paras(q.working)); if (!f.dataset.d) { f.dataset.d = 1; --left || fin() } });
+      app.querySelectorAll('form').forEach((f, i) => f.onsubmit = e => { e.preventDefault(); const q = qs[i], v = typed($('input', f).value); if (isNaN(v)) { f.lastElementChild.innerHTML = `<p class="bad" style="margin:8px 0 0">${T.number}</p>`; return $('input', f).focus() } const k = q.factor || p.factor || 1.05, ok = q.answer === 0 ? v === 0 : v / q.answer <= k && v / q.answer >= 1 / k; f.lastElementChild.innerHTML = note(ok ? 'right' : 'wrong', `${ok ? T.right : T.wrong} ${local(+q.answer.toPrecision(3), { maximumFractionDigits: 20 })} ${q.unit || ''}`, paras(q.working)); if (!f.dataset.d) { f.dataset.d = 1; --left || fin() } });
       $('#again').onclick = round;
     }; return round();
   }
